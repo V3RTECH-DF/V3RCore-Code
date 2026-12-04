@@ -132,6 +132,7 @@ Antes de desenhar uma tabela, um cartão de indicador, um botão ou um campo de 
 | Peça | O que resolve | Onde ler |
 | --- | --- | --- |
 | **`TabelaDados`** | Lista em tabela com ordenação pedida ao servidor, paginação por cursor, seleção por linha e em lote (com a `BarraLote`), estados de carregando, vazio e erro, e cartões no celular. | `consumo.md` §3.3 e §29 |
+| **Vagas fixas das ações por linha** (`planejarVagas`, `distribuirNasVagas`; automático na `TabelaDados`) | Cada ação à vista tem posição fixa na lista inteira; a que não se aplica deixa o espaço, e as demais não mudam de lugar. A função pura serve a listas próprias do app. | `consumo.md` (seção das ações por linha, V3RLib 0.135.0) |
 | **`CartaoIndicador`** | Número de painel com comparação com a referência quando o negócio permite, e frase no lugar do número quando ainda não há dado (DS-CASA-13 e 14). | `consumo.md` §3.3 |
 | **Ícone com cor e lista com chip** (`ChipIcone`, `ListaComIcones`, `iconeItem` na `TabelaDados`, `icone` na `ListaReordenavel`, `corAutomaticaDoChip`) | Ícone num quadradinho de cor suave no menu, nos indicadores e nos itens de lista; sem cor informada, a cor é automática e estável pelo item, com opção monocromática. Parte do padrão leve. | `consumo.md` §3.12 (V3RLib 0.134.0) |
 | **`Botao`** | Botão geral da casa, com variantes (primário, secundário, perigo, só ícone), hover com contraste garantido e alvo de 44 px. | `consumo.md` §3.5 |
