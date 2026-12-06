@@ -77,6 +77,14 @@ código, mas a forma é da casa, e errá-la custa caro.
 | --- | --- | --- | --- | --- |
 | **Painel no frontend** | marcação de dois nós para embutir o painel de gestão numa página pública do site, sem que a raiz isolada apague o teto de largura que o tema concede | receita documentada em 16/09/2026 (`#52`) | V3REvent (1.89.0) e V3RLGPD (1.79.3), os dois com os dois nós | `painel-no-frontend.md` |
 
+## Ferramentas de prova
+
+Para plugins WordPress que dependem de WooCommerce e WooCommerce Subscriptions, a casa tem uma base de prova automática que passa pela loja como o cliente, no navegador e nos checkouts clássico e de blocos; a base é genérica, e a suíte de cada plugin mora no repositório do próprio plugin.
+
+| Ferramenta | O que resolve | Desde | Quem consome hoje | Detalhe |
+| --- | --- | --- | --- | --- |
+| **Loja-prova** (`utils/loja-prova`: `rodar`, `estado`, `limpar`) | roda uma rodada por vez no WordPress de desenvolvimento compartilhado; compra, troca de assinatura pelo link real, recusa do checkout e pagamento de renovação acontecem como o cliente faria; e-mails conferidos no Mailpit; o ambiente volta ao início, conferido por checksum de todas as tabelas, inclusive depois de `kill -9` (`limpar`). Divergência é erro, não aviso; cenário que precisa montar o que a loja não produz declara `porPrograma` com o motivo; `--zip` instala temporariamente outra versão do plugin e devolve a original | 06/12/2026 (V3RLicense `#89`) | V3RLicense (`tests/loja/`, 43 cenários, com provas de gancho desligado e de oito defeitos antigos reintroduzidos que fazem o cenário certo cair) | `v3rtech-scripts/tools/loja-prova/README.md` |
+
 ## Aplicações Web e Servidor Standalone — V3RLib
 
 Para aplicações web completas, PWAs e serviços de backend fora do WordPress (tanto em infraestrutura própria quanto em transição do Lovable), a casa unifica seus componentes canônicos no monorepo **`V3RLib`** (`/mnt/trabalho/Projetos/V3RTECH/V3RLib/Code`, repositório `V3RTECH-DF/V3RLib-Code`).
