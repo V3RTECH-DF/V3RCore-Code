@@ -679,6 +679,38 @@ fora do alcance desta classe. A expulsão do WooCommerce
 `maybeRedirect()`, e continua decidindo só quem pode ver — não se a página
 existe, que é o problema que este parágrafo fecha.
 
+### ⚠️ Slug antigo que COINCIDE com tela real: o 403 para quem não tem a permissão dela (`#50`)
+
+O caso inverso do anterior. Quando o endereço antigo é também o slug de uma
+tela real da camada (V3RLGPD: `v3rlgpd-ripd`, `v3rlgpd-policies`,
+`v3rlgpd-settings`), quem **não** tem a permissão da tela recebia 403 do
+WordPress — o WordPress tira a página de `$submenu`, a põe em
+`$_wp_submenu_nopriv`, e `user_can_access_admin_page()` consulta essa lista
+antes de qualquer outra coisa. A recusa (`wp_die`) sai em `menu.php`, antes de
+`admin_init`, e a marcação de `read` do parágrafo anterior não ajuda: a lista
+"sem permissão" vence. Isso contrariava a regra da família: **endereço antigo
+redireciona todo mundo, e a recusa acontece dentro do produto** (opção A,
+§7 acima).
+
+**Correção:** `register()` prende `maybeRedirect()` também ao gancho
+`admin_page_access_denied`, que o núcleo do WordPress dispara em `menu.php`
+imediatamente antes do `wp_die()` de acesso negado (ordem conferida no
+núcleo: `user_can_access_admin_page()` → `admin_page_access_denied` →
+`wp_die(…, 403)`; `admin_init` só depois). A decisão continua sendo só "o
+`page` está no mapa?":
+
+- `page` no mapa → redireciona e encerra, para qualquer pessoa logada, com a
+  mesma composição de destino de sempre;
+- `page` fora do mapa, ou ausente → nada é feito, e o 403 do WordPress segue
+  normalmente (inclusive para tela real do plugin que **não** é endereço
+  antigo);
+- administrador e anônimo: inalterados (o administrador nunca chega ao gancho
+  de negado; o anônimo é mandado ao login antes de `menu.php`).
+
+A prova no WordPress real é a sonda `bin/medir-acesso.sh` (uma pessoa por
+processo), antes × depois, para operador e assinante sobre os endereços
+antigos que coincidem com tela.
+
 ### ⚠️ Preservar parâmetros **não** é a mesma proteção para os dois grupos
 
 Para quem roteia **no servidor**, preservar os demais parâmetros resolve de

@@ -347,4 +347,100 @@ final class LegacyRedirectsTest extends TestCase {
 			$GLOBALS['v3r_core_test_registered_submenu_pages'][0]['menu_slug']
 		);
 	}
+
+	/**
+	 * V3RCore-Code#50 — endereço antigo que coincide com tela real do próprio
+	 * plugin. Para quem não tem a permissão da tela, o WordPress põe a página
+	 * em `$_wp_submenu_nopriv` e `wp-admin/includes/menu.php` recusa com 403
+	 * ANTES de `admin_init` (a ordem foi conferida no núcleo: `menu.php` chama
+	 * `user_can_access_admin_page()`, dispara `admin_page_access_denied` e só
+	 * então `wp_die()`; `admin_init` vem depois, em `admin.php`). A prova no
+	 * WordPress real é a sonda `bin/medir-acesso.sh`; aqui se prova que a
+	 * peça se prende ao gancho certo e decide só pelo mapa.
+	 *
+	 * Simula o gancho do núcleo: dispara, em ordem, o que ficou registrado
+	 * em `admin_page_access_denied`.
+	 */
+	private function fireAccessDenied(): void {
+		foreach ( $GLOBALS['v3r_core_test_actions']['admin_page_access_denied'] ?? array() as $callback ) {
+			$callback();
+		}
+	}
+
+	public function test_register_prende_maybeRedirect_ao_gancho_de_acesso_negado_e_ao_admin_init(): void {
+		$GLOBALS['v3r_core_test_actions'] = array();
+
+		( new LegacyRedirects( 'v3rlgpd', array( 'v3rlgpd-ripd' => '/ripd' ) ) )->register();
+
+		self::assertCount( 1, $GLOBALS['v3r_core_test_actions']['admin_page_access_denied'] ?? array() );
+		// Controle negativo: o gancho antigo continua (administrador e
+		// slug sem tela passam por ele).
+		self::assertCount( 1, $GLOBALS['v3r_core_test_actions']['admin_init'] ?? array() );
+		self::assertCount( 1, $GLOBALS['v3r_core_test_actions']['admin_menu'] ?? array() );
+	}
+
+	public function test_acesso_negado_em_endereco_antigo_do_mapa_redireciona_e_encerra_antes_do_403(): void {
+		$GLOBALS['v3r_core_test_actions'] = array();
+		$_GET                             = array(
+			'page' => 'v3rlgpd-ripd',
+			'id'   => '7',
+		);
+
+		$terminated = false;
+		( new LegacyRedirects(
+			'v3rlgpd',
+			array( 'v3rlgpd-ripd' => '/ripd' ),
+			static function () use ( &$terminated ): void {
+				$terminated = true;
+			}
+		) )->register();
+
+		$this->fireAccessDenied();
+
+		self::assertSame(
+			array( 'https://example.test/wp-admin/admin.php?page=v3rlgpd&id=7#/ripd' ),
+			$GLOBALS['v3r_core_test_safe_redirects']
+		);
+		self::assertTrue( $terminated );
+	}
+
+	public function test_acesso_negado_em_slug_fora_do_mapa_segue_para_o_403_normal(): void {
+		// Lado "não deve": a recusa de qualquer outra página (do plugin ou de
+		// terceiros) continua sendo do WordPress.
+		$GLOBALS['v3r_core_test_actions'] = array();
+		$_GET                             = array( 'page' => 'v3rlgpd-settings-qualquer-outra' );
+
+		$terminated = false;
+		( new LegacyRedirects(
+			'v3rlgpd',
+			array( 'v3rlgpd-ripd' => '/ripd' ),
+			static function () use ( &$terminated ): void {
+				$terminated = true;
+			}
+		) )->register();
+
+		$this->fireAccessDenied();
+
+		self::assertSame( array(), $GLOBALS['v3r_core_test_safe_redirects'] );
+		self::assertFalse( $terminated );
+	}
+
+	public function test_acesso_negado_sem_parametro_page_nao_redireciona(): void {
+		$GLOBALS['v3r_core_test_actions'] = array();
+		$_GET                             = array();
+
+		$terminated = false;
+		( new LegacyRedirects(
+			'v3rlgpd',
+			array( 'v3rlgpd-ripd' => '/ripd' ),
+			static function () use ( &$terminated ): void {
+				$terminated = true;
+			}
+		) )->register();
+
+		$this->fireAccessDenied();
+
+		self::assertSame( array(), $GLOBALS['v3r_core_test_safe_redirects'] );
+		self::assertFalse( $terminated );
+	}
 }

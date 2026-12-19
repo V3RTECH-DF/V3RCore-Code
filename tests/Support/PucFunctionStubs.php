@@ -57,7 +57,13 @@ if ( ! function_exists( 'add_filter' ) ) {
 }
 
 if ( ! function_exists( 'add_action' ) ) {
+	// Registro dos ganchos prendidos, para o teste provar EM QUAL gancho uma
+	// peça se prende (ex.: LegacyRedirects em `admin_page_access_denied`).
+	$GLOBALS['v3r_core_test_actions'] = array();
+
 	function add_action( string $tag, callable $callback, int $priority = 10, int $acceptedArgs = 1 ): bool {
+		$GLOBALS['v3r_core_test_actions'][ $tag ][] = $callback;
+
 		return true;
 	}
 
