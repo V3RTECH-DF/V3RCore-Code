@@ -64,6 +64,15 @@ final class RoleMatrix {
 	private $stored = array();
 
 	/**
+	 * `true` quando o armazenamento tinha um array (mesmo vazio) — a matriz
+	 * foi semeada ou esvaziada de propósito. `false` = nunca semeada
+	 * (docblock da classe, V3RCore-Code#45).
+	 *
+	 * @var bool
+	 */
+	private $hasStoredMatrix = false;
+
+	/**
 	 * @param KeyValueStoreInterface                                                          $store
 	 * @param string                                                                          $key
 	 * @param array<string, array{label: string, description: string, permissions: string[]}> $defaultRoles
