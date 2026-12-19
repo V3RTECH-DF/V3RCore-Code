@@ -19,6 +19,7 @@ Publicadas em 19/12/2026, todas com testes verdes e a suíte completa verde:
 - **v3r-core 0.28.0**: lista de chaves de licença (principal + reserva), ambiente de teste na tela de licença, versão instalada no `/validate`, atualização automática ligada uma vez, assinatura com troca de modo mantendo o código, endereços antigos sem 403, matriz de papéis vazia respeitada, aviso de tela repetida.
 - **v3r-front 0.9.0**: `buildRestUrl`, subcaminho `/pure`, `cascadeFix` por entrada, fonte Exo 2 como arquivo (o build com `base: '/'` falha de propósito).
 - **v3r-core 0.29.0** (mesmo dia, depois): `attachSourceReference()` para migrar vínculo de assinatura antigo (#64, pedido do V3RProp#119).
+- **v3r-core 0.30.0**: chaves de produção do servidor de licenças (principal + reserva) em `ServerKeys::PRODUCTION` (#65). V3RHelp, V3RProp e V3RMural ainda embutem a chave perdida em 21/10 e dependem da linha do wp-config até adotarem. A troca de assinatura no servidor (V3RLicense#71) só depois que os plugins publicarem com a 0.30.0.
 - **Pacote de tela por `.tgz` do release** (V3RFront-Code#3): instalar por https com `allow-remote=root`; por git o npm recusa troca de tag e, no npm 12, instala sem o `dist`. A publicação (`sync-all.sh -f`) anexa o `.tgz` sozinha quando o HEAD é a tag.
 - **v3r-release 0.2.0**: receita de empacotar + conferência, etapa do robô para o GitHub, aviso de falha por issue. É a primeira versão etiquetada.
 
@@ -55,7 +56,7 @@ Criou a suíte completa da casa (`Code/bin/suite-completa.sh`) e o mapa (`Code/d
 |---|---|---|
 | 14 | Publicação padronizada nos plugins | fecha quando os 9 produtos adotarem a v3r-release; é o que mais reduz o risco de pacote quebrado chegar a cliente |
 | 58 | V3REvent e GE publicarem com a biblioteca ≥ 0.27.1 | depende dos produtos (V3REvent#206, GEAssociados#209) |
-| 62 | Fonte de chave do cofre que dispense o wp-config sem ficar no banco | candidata; promover quando um segundo produto precisar |
+| 62 | Fonte de chave do cofre que dispense o wp-config sem ficar no banco | Bruno decidiu manter como está (19/12); candidata só se um segundo produto precisar |
 | 37 | Atributos comuns de bloco (título, descrição, nível, classe) | candidata sem segundo consumidor (procurado em 19/12) |
 | 31 | Vocabulário de recusa do V3RSigner | candidata sem segundo consumidor (só o Flow fala com o serviço) |
 | 16 | Catálogo de PDF | adiada por decisão do Bruno |
