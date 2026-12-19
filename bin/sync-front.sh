@@ -61,8 +61,25 @@ if [[ "$TAG_ATUAL" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     [ -d "$FRONT_DIR/node_modules" ] || { echo "${C_ERR:-}✗ Sem node_modules em $FRONT_DIR: rode npm ci antes de anexar o pacote ao release.${C_OFF:-}" >&2; exit 1; }
     DESTINO="$(mktemp -d)"
     trap 'rm -rf "$DESTINO"' EXIT
-    ( cd "$FRONT_DIR" && npm run build >/dev/null && npm pack --ignore-scripts --pack-destination "$DESTINO" >/dev/null ) \
+    # O tarball vai SEM o script "prepare": o pacote já sai construído, e o npm
+    # avisa no consumidor quando um tarball declara script de instalação não
+    # aprovado (retorno do V3RProp, V3RFront-Code#3). O package.json do
+    # repositório mantém o prepare para quem ainda instala por git.
+    mkdir "$DESTINO/stage"
+    ( cd "$FRONT_DIR" && npm run build >/dev/null ) \
+      && node -e '
+        const fs = require("fs"), path = require("path");
+        const [src, dst] = process.argv.slice(1);
+        const pkg = JSON.parse(fs.readFileSync(path.join(src, "package.json"), "utf8"));
+        if (pkg.scripts) delete pkg.scripts.prepare;
+        fs.writeFileSync(path.join(dst, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        for (const f of pkg.files || []) fs.cpSync(path.join(src, f), path.join(dst, f), { recursive: true });
+      ' "$FRONT_DIR" "$DESTINO/stage" \
+      && ( cd "$DESTINO/stage" && npm pack --ignore-scripts --pack-destination "$DESTINO" >/dev/null ) \
       || { echo "${C_ERR:-}✗ Falhou o build ou o empacotamento do $TGZ.${C_OFF:-}" >&2; exit 1; }
+    if tar xzOf "$DESTINO/$TGZ" package/package.json | grep '"prepare"' >/dev/null; then
+      echo "${C_ERR:-}✗ $TGZ ainda declara o script prepare: não anexado.${C_OFF:-}" >&2; exit 1
+    fi
     tar tzf "$DESTINO/$TGZ" | grep -x 'package/dist/v3r-front.css' >/dev/null \
       || { echo "${C_ERR:-}✗ $TGZ sem o dist: não anexado.${C_OFF:-}" >&2; exit 1; }
     if gh release view "$TAG_ATUAL" -R "$FRONT_REPO" >/dev/null 2>&1; then
