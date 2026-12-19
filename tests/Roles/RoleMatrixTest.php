@@ -270,4 +270,101 @@ final class RoleMatrixTest extends TestCase {
 		$this->assertNotContains( 'campaigns.view', $stored['admin_campanha']['permissions'] );
 		$this->assertNotContains( 'campaigns.manage', $stored['admin_campanha']['permissions'] );
 	}
+
+	/**
+	 * V3RCore-Code#45 — "nunca semeada" × "esvaziada de propósito". Ausência da
+	 * chave semeia os modelos; `[]` gravado é respeitado: nenhum papel volta
+	 * sozinho (concessão de acesso que ninguém deu).
+	 */
+	public function testMatrizEsvaziadaDePropositoNaoRessuscitaOsModelosNaLeitura(): void {
+		$store = new InMemoryKeyValueStore();
+		$store->set( 'v3r_test_roles', array() );
+		$matrix = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+
+		$this->assertSame( array(), $matrix->all() );
+		$this->assertFalse( $matrix->exists( 'dpo' ) );
+		$this->assertSame( array(), $matrix->permissionsOf( 'dpo' ) );
+	}
+
+	public function testSeedIfMissingNaoRegravaOsModelosSobreMatrizEsvaziadaDeProposito(): void {
+		$store = new InMemoryKeyValueStore();
+		$store->set( 'v3r_test_roles', array() );
+		$matrix = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+
+		$matrix->seedIfMissing();
+
+		$this->assertSame( array(), $store->get( 'v3r_test_roles' ) );
+		// Nova instância (nova requisição) também enxerga o vazio.
+		$reloaded = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+		$this->assertSame( array(), $reloaded->all() );
+	}
+
+	public function testExcluirTodosOsPapeisEReler_naoRessuscitaOsModelos(): void {
+		// O caminho real: semeia, o produto apaga tudo e grava o vazio, relê.
+		$store  = new InMemoryKeyValueStore();
+		$matrix = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+		$matrix->seedIfMissing();
+		$this->assertSame( array( 'dpo', 'auditor' ), array_keys( $matrix->all() ) );
+
+		$store->set( 'v3r_test_roles', array() );
+
+		$reloaded = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+		$reloaded->seedIfMissing();
+		$this->assertSame( array(), $reloaded->all() );
+		$this->assertSame( array(), $store->get( 'v3r_test_roles' ) );
+	}
+
+	public function testChaveAusenteSemeiaEGravaOsModelos(): void {
+		// Controle negativo dos testes acima: o lado "deve" continua valendo.
+		$store  = new InMemoryKeyValueStore();
+		$matrix = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+
+		$this->assertSame( $this->defaults(), $matrix->all() );
+
+		$matrix->seedIfMissing();
+
+		$this->assertSame( $this->defaults(), $store->get( 'v3r_test_roles' ) );
+	}
+
+	public function testValorGuardadoQueNaoEArrayContaComoNuncaSemeado(): void {
+		// `false`/string vindos de um armazenamento sujo não são "esvaziada de
+		// propósito" — só o array vazio é uma decisão registrada.
+		foreach ( array( false, '', 'lixo' ) as $dirty ) {
+			$store = new InMemoryKeyValueStore();
+			$store->set( 'v3r_test_roles', $dirty );
+			$matrix = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+
+			$this->assertSame( $this->defaults(), $matrix->all() );
+			$matrix->seedIfMissing();
+			$this->assertSame( $this->defaults(), $store->get( 'v3r_test_roles' ) );
+		}
+	}
+
+	public function testReconcileModuleNaoFazNadaEmMatrizEsvaziadaDeProposito(): void {
+		$store = new InMemoryKeyValueStore();
+		$store->set( 'v3r_test_roles', array() );
+		$matrix = new RoleMatrix( $store, 'v3r_test_roles', $this->defaults() );
+
+		$matrix->reconcileModule( 'ropa' );
+
+		$this->assertSame( array(), $store->get( 'v3r_test_roles' ) );
+	}
+
+	public function testMatrizDeUmSiteNaoAfetaOutroSite(): void {
+		// Fronteira multisite: a matriz vive no armazenamento injetado (por
+		// site, com WordPressOptionStore). Vazio num site não faz o outro,
+		// nunca semeado, deixar de semear.
+		$siteA = new InMemoryKeyValueStore();
+		$siteB = new InMemoryKeyValueStore();
+		$siteA->set( 'v3r_test_roles', array() );
+
+		$matrixA = new RoleMatrix( $siteA, 'v3r_test_roles', $this->defaults() );
+		$matrixB = new RoleMatrix( $siteB, 'v3r_test_roles', $this->defaults() );
+
+		$matrixA->seedIfMissing();
+		$matrixB->seedIfMissing();
+
+		$this->assertSame( array(), $siteA->get( 'v3r_test_roles' ) );
+		$this->assertSame( $this->defaults(), $siteB->get( 'v3r_test_roles' ) );
+	}
 }

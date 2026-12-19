@@ -81,6 +81,42 @@ plugin escolher) são strings livres do produto — a biblioteca não sabe o que
 **Tela que não declara nenhuma superfície existe em todas** — é o padrão, e
 nada do que já foi declarado antes desta opção existir muda de comportamento.
 
+### ⚠️ Todo slug de tela começa com o slug do produto (`#38`)
+
+O slug da tela vira o endereço da página no painel (`admin.php?page=<slug>`),
+e esse espaço de nomes é **global do WordPress**, compartilhado com todos os
+plugins instalados — nossos e de terceiros. Um plugin que declare `painel`,
+`dashboard` ou `configuracoes` colide com qualquer outro que use o mesmo nome,
+e quem perde **some sem erro**: a página do outro responde no lugar da sua, e a
+capability sintética da tela (§4) é respondida pelos dois.
+
+**Regra da família:** todo slug de tela começa com o slug do produto —
+`v3rlgpd-ropa`, `v3rflow-painel`, `gea-charge-detail`; nunca `ropa` nem
+`painel`. Onde o slug coincidiria com um endereço antigo atendido pelo
+`LegacyRedirects` (§7), usa-se o infixo `-tela-` (Premiado, Solidário).
+
+**O que a biblioteca faz — e o que não faz.** Ela **não reescreve** o slug (mudaria
+o endereço de quem já adotou e o dado que chega ao front) nem **recusa** a
+declaração (colisão não é erro em produção). Ela **avisa o desenvolvedor**: quando
+uma segunda origem declara, em `Registry::add()`, um slug que outra já declarou,
+emite `_doing_it_wrong()` (visível com `WP_DEBUG`; nunca erro em produção),
+nomeando o slug e as origens envolvidas e sugerindo o prefixo. O aviso aparece na
+primeira requisição de admin de um site que tenha os dois plugins ativos — é para
+ser visto no desenvolvimento.
+
+Como funciona por baixo: cada plugin embute a própria cópia prefixada da
+biblioteca, então o registro de quem declarou o quê não pode ser estado estático.
+Vive numa global do PHP de nome fixo e **não prefixado**,
+`v3r_nav_screen_owners` (`slug => [origens]`) — o mesmo padrão do anúncio de
+`MenuOrder` (§6). O nome da global é contrato público e não muda sem versão maior.
+
+**"Origem" é o plugin.** Passe o slug do produto ao criar o `Registry`
+(`new Registry( 'v3rlgpd' )`) — o argumento é opcional e só serve para nomear o
+aviso. Sem ele, a origem é deduzida do arquivo que chamou `new Registry()` (a
+pasta do plugin em `wp-content/plugins/<pasta>/` ou `mu-plugins`). Repetir o
+slug **dentro da mesma origem** não avisa, e dois `Registry` do mesmo produto
+não são dois plugins.
+
 ### A declaração é acumulativa
 
 `Registry::add()` é chamado por **qualquer parte do plugin**, quantas vezes for
@@ -678,6 +714,38 @@ fora do alcance desta classe. A expulsão do WooCommerce
 (`WC_Admin::prevent_admin_access`) roda em `admin_init`, no mesmo hook de
 `maybeRedirect()`, e continua decidindo só quem pode ver — não se a página
 existe, que é o problema que este parágrafo fecha.
+
+### ⚠️ Slug antigo que COINCIDE com tela real: o 403 para quem não tem a permissão dela (`#50`)
+
+O caso inverso do anterior. Quando o endereço antigo é também o slug de uma
+tela real da camada (V3RLGPD: `v3rlgpd-ripd`, `v3rlgpd-policies`,
+`v3rlgpd-settings`), quem **não** tem a permissão da tela recebia 403 do
+WordPress — o WordPress tira a página de `$submenu`, a põe em
+`$_wp_submenu_nopriv`, e `user_can_access_admin_page()` consulta essa lista
+antes de qualquer outra coisa. A recusa (`wp_die`) sai em `menu.php`, antes de
+`admin_init`, e a marcação de `read` do parágrafo anterior não ajuda: a lista
+"sem permissão" vence. Isso contrariava a regra da família: **endereço antigo
+redireciona todo mundo, e a recusa acontece dentro do produto** (opção A,
+§7 acima).
+
+**Correção:** `register()` prende `maybeRedirect()` também ao gancho
+`admin_page_access_denied`, que o núcleo do WordPress dispara em `menu.php`
+imediatamente antes do `wp_die()` de acesso negado (ordem conferida no
+núcleo: `user_can_access_admin_page()` → `admin_page_access_denied` →
+`wp_die(…, 403)`; `admin_init` só depois). A decisão continua sendo só "o
+`page` está no mapa?":
+
+- `page` no mapa → redireciona e encerra, para qualquer pessoa logada, com a
+  mesma composição de destino de sempre;
+- `page` fora do mapa, ou ausente → nada é feito, e o 403 do WordPress segue
+  normalmente (inclusive para tela real do plugin que **não** é endereço
+  antigo);
+- administrador e anônimo: inalterados (o administrador nunca chega ao gancho
+  de negado; o anônimo é mandado ao login antes de `menu.php`).
+
+A prova no WordPress real é a sonda `bin/medir-acesso.sh` (uma pessoa por
+processo), antes × depois, para operador e assinante sobre os endereços
+antigos que coincidem com tela.
 
 ### ⚠️ Preservar parâmetros **não** é a mesma proteção para os dois grupos
 

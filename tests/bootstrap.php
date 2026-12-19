@@ -162,6 +162,11 @@ require_once __DIR__ . '/Support/NavAccessFunctionFixture.php';
 // carregado. Ver o docblock do próprio arquivo.
 require_once __DIR__ . '/Support/LegacyRedirectFunctionStubs.php';
 
+// Stub de _doing_it_wrong(), só para testar o aviso de slug de tela repetido
+// entre plugins (Admin\Nav\Registry, V3RCore-Code#38). Ver o docblock do
+// próprio arquivo.
+require_once __DIR__ . '/Support/DoingItWrongStub.php';
+
 // Stub de get_file_data(), só para testar Support\PluginVersion::resolve()
 // (v3rtech-scripts#32) sem WordPress carregado. Ver o docblock do próprio
 // arquivo.

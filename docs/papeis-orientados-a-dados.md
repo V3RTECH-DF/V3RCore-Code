@@ -111,6 +111,27 @@ quando a matriz já está guardada — só as **permissões** vêm do guardado.
 É o que faz renomear um papel-modelo no código ter efeito em instalação já
 semeada, sem migração.
 
+### 5.1 "Nunca semeada" × "esvaziada de propósito" (V3RCore-Code#45)
+
+A matriz distingue **ausência** de **vazio**:
+
+| O que está guardado | `all()` | `seedIfMissing()` |
+|---|---|---|
+| nada (chave ausente) ou valor que não é array | os papéis-modelo | grava os modelos |
+| `[]` (array vazio gravado) | `[]` — nenhum papel | não grava nada |
+| papéis | os papéis guardados | não grava nada |
+
+Por quê: a tela de papéis de um produto que permita excluir todos os cargos
+faria os modelos reaparecerem na leitura seguinte, com as permissões de
+fábrica — acesso concedido que ninguém deu, sem erro. **Quem quer "voltar ao
+padrão" apaga a chave** (`KeyValueStoreInterface::delete()`), não grava `[]`.
+
+⚠️ **Mudança de comportamento para quem gravava `[]` esperando ressemear.**
+Conferido em 19/12/2026 (leitura): V3RLGPD, RIT360 Premiado e GE Associados
+não gravam `[]` em lugar nenhum (papéis-modelo não são excluíveis; o GE grava
+sempre todas as chaves). Produto novo que precise do comportamento antigo
+deve apagar a chave.
+
 ## 6. Módulo novo aparece nos papéis já semeados
 
 `RoleMatrix::reconcileModule( string $module )` generaliza

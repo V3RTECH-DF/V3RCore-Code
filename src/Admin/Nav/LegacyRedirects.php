@@ -87,6 +87,23 @@ namespace V3R\Core\Admin\Nav;
  * WordPress deixar a requisição passar até `admin_init`, onde
  * `maybeRedirect()` intercepta antes de qualquer coisa ser desenhada.
  *
+ * **A recusa também acontece ANTES de `admin_init` para slug antigo que
+ * COINCIDE com tela real da própria camada, quando a pessoa não tem a
+ * permissão dela** (V3RCore-Code#50). Para quem não pode ver a tela, o
+ * WordPress a tira de `$submenu` e a põe em `$_wp_submenu_nopriv`;
+ * `user_can_access_admin_page()` consulta essa lista antes de qualquer
+ * outra coisa, e o `menu.php` faz `wp_die()` 403 — antes de `admin_init`, e
+ * a página de marcação de `read` não ajuda, porque a lista "sem permissão"
+ * vence. Conferido no núcleo (`wp-admin/includes/menu.php`, depois de
+ * `user_can_access_admin_page()`): o WordPress dispara
+ * `do_action( 'admin_page_access_denied' )` imediatamente antes do
+ * `wp_die()`. `register()` prende `maybeRedirect()` também a esse gancho,
+ * e a regra da família passa a valer sem exceção: **endereço antigo do
+ * mapa redireciona TODO MUNDO; a recusa acontece dentro do produto**
+ * (contrato §7, opção A). A decisão continua sendo só "o slug está no
+ * mapa?": `page` fora do mapa (ou ausente) não é tocado e segue para o 403
+ * normal do WordPress.
+ *
  * ⚠️ **A capacidade da página de marcação é `read`, a mínima que todo
  * usuário autenticado tem** — coerente com "não decide permissão" (abaixo):
  * ela só evita o 403 do WordPress, nunca decide quem pode ver o destino.
@@ -186,7 +203,8 @@ final class LegacyRedirects {
 	/**
 	 * Prende `registerMissingPages()` ao `admin_menu` (prioridade
 	 * `PHP_INT_MAX`, para rodar depois de qualquer outro registro de menu
-	 * da requisição) e `maybeRedirect()` ao `admin_init`. Os dois métodos
+	 * da requisição) e `maybeRedirect()` ao `admin_init` e ao
+	 * `admin_page_access_denied` (V3RCore-Code#50). Os métodos
 	 * continuam públicos e chamáveis direto por teste, sem depender de
 	 * hook nenhum disparar (mesmo padrão de `Navigation::renderMenu()`).
 	 *
@@ -199,6 +217,10 @@ final class LegacyRedirects {
 
 		add_action( 'admin_menu', array( $this, 'registerMissingPages' ), PHP_INT_MAX );
 		add_action( 'admin_init', array( $this, 'maybeRedirect' ) );
+		// Mesmo método, gancho mais cedo: cobre o endereço antigo que coincide
+		// com tela real quando a pessoa não tem a permissão dela (docblock da
+		// classe, V3RCore-Code#50).
+		add_action( 'admin_page_access_denied', array( $this, 'maybeRedirect' ) );
 	}
 
 	/**
