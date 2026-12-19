@@ -11,73 +11,89 @@ A família de peças compartilhadas dos plugins WordPress da casa:
 - `Front/` — pacote de tela `@v3rtech/v3r-front` (repo público `V3RTECH-DF/V3RFront-Code`).
 - `/mnt/trabalho/Projetos/V3RTECH/v3r-release` — receita única de publicação dos plugins (repo público `V3RTECH-DF/v3r-release`).
 
-Commit, push e **publicação de versão** autorizados sem pedir, depois de testes verdes (decisão do Bruno, 19/12). Isso não inclui deploy em site de produção. O índice `Code/docs/componentes-da-familia.md` é atualizado na mesma entrega de qualquer capacidade nova.
+Commit, push e **publicação de versão** autorizados sem pedir, depois de testes verdes (decisão do Bruno, 19/12). Isso não inclui deploy em site de produção. O índice `Code/docs/componentes-da-familia.md` é atualizado na mesma entrega de qualquer capacidade nova ou consumidor novo.
+
+A sessão do V3RLicense nesta máquina se chama **"V3RLicense: Coordenação"** e recebe mensagem direta (SendMessage). O V3RProp roda em outro computador: para ele, o Bruno copia um prompt.
 
 ## Estado atual
 
-Publicadas em 19/12/2026, todas com testes verdes e a suíte completa verde:
-- **v3r-core 0.28.0**: lista de chaves de licença (principal + reserva), ambiente de teste na tela de licença, versão instalada no `/validate`, atualização automática ligada uma vez, assinatura com troca de modo mantendo o código, endereços antigos sem 403, matriz de papéis vazia respeitada, aviso de tela repetida.
-- **v3r-front 0.9.0**: `buildRestUrl`, subcaminho `/pure`, `cascadeFix` por entrada, fonte Exo 2 como arquivo (o build com `base: '/'` falha de propósito).
-- **v3r-core 0.29.0** (mesmo dia, depois): `attachSourceReference()` para migrar vínculo de assinatura antigo (#64, pedido do V3RProp#119).
-- **v3r-core 0.30.0**: chaves de produção do servidor de licenças (principal + reserva) em `ServerKeys::PRODUCTION` (#65). V3RHelp, V3RProp e V3RMural ainda embutem a chave perdida em 21/10 e dependem da linha do wp-config até adotarem. A troca de assinatura no servidor (V3RLicense#71) só depois que os plugins publicarem com a 0.30.0.
-- **Pacote de tela por `.tgz` do release** (V3RFront-Code#3): instalar por https com `allow-remote=root`; por git o npm recusa troca de tag e, no npm 12, instala sem o `dist`. A publicação (`sync-all.sh -f`) anexa o `.tgz` sozinha quando o HEAD é a tag.
-- **v3r-release 0.2.0**: receita de empacotar + conferência, etapa do robô para o GitHub, aviso de falha por issue. É a primeira versão etiquetada. **0.2.1**: item 10 aceita biblioteca sem namespace prefixada por `classmap_prefix` (v3r-release#2), setup-node v6 com cache opcional. Publicar a v3r-release: o modelo da casa não sobe o arquivo VERSION (sem tipo texto puro); escrever VERSION, exemplo e changelog à mão e usar `projeto/bin/publicar.sh --sem-subir-versao`.
+Versões correntes, todas publicadas em 19/12/2026 com testes verdes:
+- **v3r-core 0.30.0**: inclui a 0.28.0 (lista de chaves de licença, ambiente de teste, versão no `/validate`, atualização automática ligada uma vez, troca de modo da assinatura mantendo o código, entre outras) e a 0.29.0 (`attachSourceReference`, #64). A 0.30.0 traz `ServerKeys::PRODUCTION`, a principal (kid `77cc7a4ead7c92d5`) e a reserva (kid `7cd5a7f7f5ae5306`), para os plugins não copiarem chave (#65).
+- **v3r-front 0.9.1**: `buildRestUrl` aceita consulta escrita no caminho, nos dois tipos de link permanente (V3RFront-Code#4), e o `.tgz` do release sai sem o script `prepare`. A 0.9.0 tinha trazido o subcaminho `/pure`, o `cascadeFix` por entrada e a fonte Exo 2 como arquivo. Instalação só pelo `.tgz` do release, com `allow-remote=root` (V3RFront-Code#3).
+- **v3r-release 0.2.1**: o item 10 aceita biblioteca sem namespace prefixada por `classmap_prefix` (TCPDF, Parsedown; v3r-release#2), e a action usa `setup-node@v6`, com a entrada `node-cache-dependency-path`.
 
-Pronto e **validado ao vivo** no WordPress local: #50 (endereços antigos), #59 (atualização automática), #49 (página pública na cor da marca).
-Pronto e **não validado**: o envio real ao servidor de licenças pela ação da v3r-release, que só rodou em ensaio. A primeira publicação real de cada produto precisa ser acompanhada.
-**Nenhum produto adotou ainda** as três versões: cada um tem issue de adoção aberta.
+Adoção:
+- **V3RProp**: core 0.30.0 em produção (1.49.0). Publica pela receita única desde a 1.49.1, com pacote equivalente ao anterior. Front 0.9.1 adotado e validado ao vivo, sai no próximo bloco (V3RProp#124).
+- **V3RLicense**: front 0.9.1 adotado (commit 35b59e5), sai na v0.54.0 (V3RLicense#114).
+- **Demais** (V3RLGPD, V3RHelp, V3REvent, GE Associados, Premiado, Solidário, V3RAnalytics e V3RMural): issue "Adotar v3r-core 0.30.0 e v3r-front 0.9.1" aberta e atualizada. Receita de publicação: 8 issues abertas.
+- ⚠️ **V3RHelp e V3RMural ainda embutem a chave perdida em 21/10** (kid `1071fc47cc219674`) e só validam licença em site com a linha do wp-config. Devem adotar a 0.30.0 primeiro. A troca de assinatura no servidor (V3RLicense#71) espera todos os plugins.
+
+O índice só passa o V3RProp e o V3RLicense para o front 0.9.1 quando as versões deles saírem.
 
 ## O que a última sessão fez
 
-Executou o plano da rodada de dezembro (V3RCore-Code#63, fechada), com 18 issues da biblioteca e 2 do pacote fechadas. Montou do zero o WordPress local da Baird com 7 plugins e 3 usuários de teste. Abriu issues de adoção nos produtos:
-- **0.28.0 + 0.9.0:** V3RProp#116, V3RLGPD#130, V3RHelp#130, V3REvent#208, GEAssociados#211, RIT360-Premiado#221, RIT360-Solidario#84, V3RAnalytics#14, V3RLicense#107, V3RMural#10.
-- **Receita de publicação:** V3REvent#209, V3RLGPD#131, V3RHelp#131, V3RProp#117, GEAssociados#212, RIT360-Premiado#222, RIT360-Solidario#85, V3RAnalytics#15, V3RLicense#108.
+Fechou o plano de dezembro (V3RCore-Code#63) e, a pedido do Bruno, também:
+- a #64 (0.29.0) e a #65 (0.30.0);
+- a V3RFront-Code#3 (`.tgz` no release) e a #4 (0.9.1);
+- a v3r-release#2 (0.2.1), que destravou a primeira publicação do V3RProp pela receita.
 
-Criou a suíte completa da casa (`Code/bin/suite-completa.sh`) e o mapa (`Code/docs/mapa-implementacao.html`). A sessão do V3RProp no outro computador já começou a adoção e devolveu a #62 e a #64.
+Abriu a #66 (pasta de reserva × plugins de segurança) e registrou a decisão da #62. Apagou as branches `rodada-dez/*` do GitHub, já integradas.
 
 ## Decisões, com o motivo
 
-- **Chave do wp-config soma-se à lista** de chaves de licença, em vez de substituí-la. Uma chave antiga num wp-config não deve cortar a chave reserva.
-- **Build do pacote de tela com `base: '/'` falha, não só avisa.** Um aviso de build passa despercebido, e a fonte trocaria em silêncio no site.
-- **Assinatura que falha depois de impressa troca o modo do mesmo código** para "sem certificado", com histórico. Decisão do Bruno: o código já impresso no PDF continua encontrado.
-- **v3r-release envia ao servidor de licenças antes de criar o release do GitHub.** Assim "último release = última tag" significa que a esteira inteira passou.
-- **#16 (PDF) segue adiada** por decisão do Bruno: metade do catálogo já existe.
-- **Chave do cofre do certificado no banco (V3RProp):** aceita pelo Bruno depois do contraponto e registrada na ADR-015. Uma cópia do banco decifra a senha do A1.
+- **Chave do cofre do certificado fica no banco (#62):** decisão do Bruno, depois do contraponto. Arquivo de chave fora do banco foi recusado porque plugins de segurança (Wordfence, Defender…) conferem os arquivos do WordPress e alertam ou apagam arquivo extra. **Não proponha solução que grave arquivo persistente na instalação.** Registrado na ADR-015.
+- **Chaves de licença na biblioteca, não em cada plugin (#65):** a cópia por plugin deixou três com a chave perdida.
+- **A chave do wp-config soma-se à lista**, nunca a substitui, para não cortar a reserva.
+- **`buildRestUrl` separa a consulta do caminho em vez de recusar:** a recusa só disparava com link permanente simples, ou seja, no site do cliente, nunca no desenvolvimento. A raiz com mais de um `?` continua recusada.
+- **Os `.tgz` antigos (0.8.0 e 0.9.0) não são trocados:** mudaria o `integrity` já gravado nos locks dos consumidores.
+- **v3r-release, item 10, classe global:** conta só o literal que é o nome da classe (`'Nome'`, `'\Nome'`, `'Nome::x'`), e as árvores de todas as bibliotecas declaradas ficam de fora. Para classe com namespace, nada mudou.
+- **#16 (PDF) segue adiada** por decisão do Bruno. A técnica de cabeçalho com logotipos do V3RProp ficou registrada lá como candidata.
 
 ## Premissas que caíram
 
-- **"A v3r-release tinha a 0.1.0 publicada":** nunca houve tag. Nenhum produto conseguia apontar para ela até a 0.2.0.
-- **"Os arquivos de configuração montados no dev-wp existiam":** eram pastas vazias criadas pelo Docker, e por isso o e-mail não chegava. Foram recriados em `/mnt/trabalho/Docker/common_config_files/`.
-- **`git push` direto funciona:** não funciona sem credencial. Use `sync-all.sh`, ou `source Code/bin/config.sh` mais `git -c credential.helper='!gh auth git-credential' push`.
+- **"O erro alto no desenvolvimento protege":** no `buildRestUrl`, o erro só disparava com link permanente simples, que o desenvolvedor não usa.
+- **"O bump-version da casa sobe qualquer projeto":** ele não tem tipo texto puro. Na v3r-release, o VERSION é escrito à mão.
+- **"Só três plugins tinham chave embutida":** a principal correta estava em seis. O V3RHelp, o V3RProp (já corrigido) e o V3RMural tinham a chave perdida.
 
 ## Issues pendentes, por prioridade
 
 | # | Descrição curta | Por que está nesta posição |
 |---|---|---|
-| 14 | Publicação padronizada nos plugins | fecha quando os 9 produtos adotarem a v3r-release; é o que mais reduz o risco de pacote quebrado chegar a cliente |
-| 58 | V3REvent e GE publicarem com a biblioteca ≥ 0.27.1 | depende dos produtos (V3REvent#206, GEAssociados#209) |
-| 62 | Fonte de chave do cofre que dispense o wp-config sem ficar no banco | Bruno decidiu manter como está (19/12); candidata só se um segundo produto precisar |
-| 37 | Atributos comuns de bloco (título, descrição, nível, classe) | candidata sem segundo consumidor (procurado em 19/12) |
-| 31 | Vocabulário de recusa do V3RSigner | candidata sem segundo consumidor (só o Flow fala com o serviço) |
+| 58 | V3REvent e GE publicarem com a biblioteca ≥ 0.27.1 (limitador de tentativas não bloqueia sem cache) | protege o cliente final; depende dos dois produtos |
+| 14 | Publicação padronizada nos plugins | V3RProp já publica pela receita; faltam 8; é o que mais reduz o risco de pacote quebrado |
+| 66 | Conferir a pasta de reserva da assinatura com Wordfence, Defender e outros | dá para fazer aqui: instalar os plugins no dev-wp; o V3RProp não viu aviso em produção |
+| 62 | Fonte de chave do cofre sem wp-config e sem banco | decidido manter; aberta só se outro produto precisar |
+| 37 | Atributos comuns de bloco | candidata sem segundo consumidor |
+| 31 | Vocabulário de recusa do V3RSigner | candidata sem segundo consumidor |
 | 16 | Catálogo de PDF | adiada por decisão do Bruno |
 
-O que mais pesou: o que protege o cliente final (publicação) vem antes das candidatas.
+O que mais pesou: o que protege o cliente final vem antes das candidatas.
 
 ## Ambiente
 
-- **Limpo nesta sessão:** as 5 worktrees e as branches locais dos agentes (todas já integradas e no GitHub), mais 1 pasta temporária. As branches `rodada-dez/*` continuam no GitHub, já integradas.
-- **Ficou ligado, de propósito:** os containers do WordPress de desenvolvimento (`dev-wp`, `dev-wp-db`, `dev-wp-cron`, `dev-wp-mailpit`), em http://localhost:3080 com o Mailpit em http://localhost:3081. O banco foi atualizado para o WordPress 7.2. Os 7 plugins estão instalados pelos pacotes publicados, com os usuários `dev-claude` (administrador), `claude-operador` (customer) e `claude-assinante` (subscriber). Linha de comando do WordPress: `/mnt/trabalho/Docker/Wordpress/wp.sh`.
-- **Agentes e subsessões:** todos terminados.
+_Conferido ao encerrar, em 19/12/2026 15:44._
+
+- **Limpo nesta sessão:** nada (as worktrees já tinham saído antes)
+- **Ficou ligado ou intacto, e por quê:**
+  - branch Code:main — versão principal
+  - branch Front:main — versão principal
+  - container dev-wp-cron — ambiente de desenvolvimento contínuo (nunca é tocado)
+  - container dev-wp — ambiente de desenvolvimento contínuo (nunca é tocado)
+  - container dev-wp-db — ambiente de desenvolvimento contínuo (nunca é tocado)
+  - container dev-wp-mailpit — ambiente de desenvolvimento contínuo (nunca é tocado)
+- **Agentes e subsessões:** nenhum em andamento. A sessão "V3RLicense: Coordenação" é de outra frente e não foi tocada.
+
+O WordPress local fica em http://localhost:3080, com o Mailpit em :3081 e a linha de comando em `/mnt/trabalho/Docker/Wordpress/wp.sh`. Os usuários são `dev-claude` (administrador), `claude-operador` e `claude-assinante`.
 
 ## Próximo passo
 
-Acompanhar a adoção pelo V3RProp (V3RProp#116 e #117), que já começou no outro computador. Ele já está na 1.47.0 (0.28.0); falta subir para a 0.29.0, migrar as opções antigas e trocar o pacote de tela para o `.tgz` (V3RProp#119).
+Quando chegar o retorno de um produto: registre na issue de adoção e, publicada a versão dele, atualize a coluna "quem consome" do índice. Sem retorno, faça a #66 no WordPress local.
 
 ## Comandos úteis
 
 - `fila-testes --nome v3rcore -- composer check` (em `Code/`): lint, análise, testes PHP e JS.
 - `Code/bin/suite-completa.sh /mnt/trabalho/Projetos/V3RTECH/V3RCore/Code`: suíte completa, com os 7 pedaços, incluindo o Front.
-- `Code/bin/bump-version.sh <versão>`, depois commit, tag anotada e `./sync-all.sh -c --yes` e `./sync-all.sh -t --yes`: publicar a biblioteca.
-- No `Front/`: `npm version <v> --no-git-tag-version --ignore-scripts`, depois CHANGELOG, commit, tag anotada e `./sync-all.sh -f --yes`. Para o `npm ci` nesta máquina: `npm ci --ignore-scripts && npm install --no-save --ignore-scripts @rolldown/binding-linux-x64-gnu@1.2.7`.
-- `projeto/bin/publicar.sh --sem-subir-versao` (no v3r-release): publicar depois de subir `VERSION`, as declarações de exemplo e o changelog.
-- `Code/bin/medir-acesso.sh <produto> <pasta>`: sonda de acesso por perfil no WordPress local.
+- Publicar a biblioteca: `Code/bin/bump-version.sh <v>`, depois commit, `git tag -a vX`, `./sync-all.sh -c --yes` e `./sync-all.sh -t --yes`.
+- Publicar o pacote de tela (`Front/`): `npm version <v> --no-git-tag-version --ignore-scripts`, depois CHANGELOG, commit, tag anotada e `./sync-all.sh -f --yes`, que anexa o `.tgz` sem `prepare`. Para o `npm ci` nesta máquina: `npm ci --ignore-scripts && npm install --no-save --ignore-scripts @rolldown/binding-linux-x64-gnu@1.2.7`.
+- Publicar a v3r-release: escrever VERSION, `examples/release.config.sh` e a entrada do changelog, commitar e rodar `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential' projeto/bin/publicar.sh --sem-subir-versao`. Suíte: `tests/run-tests.sh`.
+- Push manual: `source Code/bin/config.sh; git -c credential.helper='!gh auth git-credential' push`.
