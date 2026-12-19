@@ -81,7 +81,9 @@ final class EphemeralSecretFileFallbackTest extends TestCase {
 		$this->assertSame( 'SEGREDO', file_get_contents( $file->path() ) );
 		$this->assertSame( '0600', substr( sprintf( '%o', fileperms( $file->path() ) ), -4 ) );
 		$this->assertMatchesRegularExpression( '/v3r-core-signing-[0-9a-f]{32}\.tmp$/', $file->path() );
-		$this->assertSame( "Deny from all\n", file_get_contents( $reserva . '/.htaccess' ), 'mesma proteção da pasta do certificado do V3RProp' );
+		$htaccess = (string) file_get_contents( $reserva . '/.htaccess' );
+		$this->assertStringContainsString( 'Require all denied', $htaccess, 'Apache 2.4: só Deny from all não protege sem mod_access_compat' );
+		$this->assertStringContainsString( 'Deny from all', $htaccess, 'Apache 2.2, como na pasta do certificado do V3RProp' );
 		$this->assertFileExists( $reserva . '/index.php' );
 		$this->assertStringContainsString( 'Silence is golden', (string) file_get_contents( $reserva . '/index.php' ) );
 

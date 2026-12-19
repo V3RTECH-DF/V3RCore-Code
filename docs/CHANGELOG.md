@@ -2,6 +2,62 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.28.0] — 2026-12-19
+
+### Adicionado
+- **Lista de chaves públicas do servidor de licenças: principal e reserva**
+  (V3RCore-Code#53). Se a chave principal do servidor se perder de novo, ele
+  passa a assinar com a reserva e nenhum site precisa ser reinstalado. Quem
+  passa uma chave só continua funcionando. A chave definida no wp-config do
+  site passa a **somar-se** à lista embutida (`SignatureVerifier::mergeKeys()`),
+  em vez de substituí-la. O `kid` do envelope, quando vier, é só uma dica de
+  qual chave tentar primeiro. Ver `api-contract.md` §4.4 e
+  `integracao-em-plugin.md` §8.1.
+- **Ambiente de teste na tela de licença** (V3RCore-Code#54). Sites de
+  homologação e desenvolvimento passam a mostrar "Licença ativa neste ambiente
+  de teste…" com o domínio usado na classificação, e deixam de mostrar o
+  contador de ativações (o "0 de 3" que parecia travado). Exige servidor de
+  licenças 0.38.0 ou superior; com servidor antigo nada muda.
+- **A conferência periódica informa a versão instalada** (V3RCore-Code#33),
+  para o registro de ativações não ficar parado na versão do dia da ativação
+  (gravação do lado do servidor: V3RLicense#106).
+- **Atualização automática ligada de fábrica** (V3RCore-Code#59). Ao subir esta
+  versão, cada plugin passa a aparecer com "Atualizações automáticas ativadas"
+  no painel do WordPress, uma única vez. Quem desligar depois, pelo painel,
+  continua desligado nas versões seguintes. Em multisite vale para a rede. Se o
+  site desabilitou a atualização automática de plugins, nada é alterado.
+- **Assinatura: troca de modo mantendo o código** (V3RCore-Code#61). Quando a
+  assinatura falha depois de o PDF ter sido impresso como "com certificado", o
+  plugin troca o modo do mesmo código para "sem certificado", com histórico; a
+  conferência pública mostra o modo real e o código continua encontrado. O
+  registro guarda também a referência do documento de origem e o detalhe do
+  motivo, e há motivos novos para "falha ao assinar" e "falha ao reimportar".
+- **Arquivo temporário sigiloso com pasta de reserva protegida**
+  (V3RCore-Code#61), para hospedagens em que o temporário do sistema falha. A
+  pasta é protegida contra acesso web nas duas sintaxes do Apache.
+- **Aviso ao desenvolvedor quando dois plugins declaram a mesma tela**
+  (V3RCore-Code#38), nomeando o identificador e os plugins. O contrato registra
+  a regra: todo identificador de tela começa com o slug do produto.
+
+### Corrigido
+- **Endereço antigo que coincide com uma tela do plugin redireciona para todo
+  mundo logado** (V3RCore-Code#50), também para quem não tem a permissão da
+  tela; a recusa acontece dentro do produto, com a mensagem dele, e não mais na
+  página genérica de acesso negado do WordPress. Endereço fora do mapa continua
+  com a recusa normal.
+- **Excluir todos os cargos não ressuscita os cargos padrão**
+  (V3RCore-Code#45). A matriz de papéis distingue "nunca configurada" de
+  "esvaziada de propósito". Instalação nova continua recebendo os modelos;
+  para voltar ao padrão, apague a chave em vez de gravar lista vazia.
+- A documentação de integração dizia para emitir o código de autenticidade
+  depois de gerar o arquivo final; a ordem correta é emitir, imprimir e selar
+  (V3RCore-Code#61).
+
+### Documentação
+- O contrato da API referencia `POST /usage`, `plan` e `usage_reported_at` do
+  servidor de licenças (V3RCore-Code#56).
+- Três armadilhas do Strauss com bibliotecas grandes (V3RCore-Code#60).
+
 ## [0.27.1] — 2026-11-25
 
 ### Corrigido

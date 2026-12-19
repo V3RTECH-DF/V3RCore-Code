@@ -154,7 +154,7 @@ Ordem e proteções:
    web); um `$directory` explícito é responsabilidade de quem o escolhe.
 2. **Camada 2** — `$fallbackDirectory`, só se a 1 não funcionar. É criada
    (0755) e protegida contra listagem e acesso web: `.htaccess` com
-   `Deny from all` + `index.php` vazio, sem sobrescrever o que já existir.
+   `.htaccess` negando acesso (Apache 2.4 `Require all denied` e 2.2 `Deny from all`) + `index.php` vazio, sem sobrescrever o que já existir.
 3. **Em qualquer camada:** o arquivo nasce com `umask(0077)` e `fopen('xb')`
    (nunca abre arquivo ou link preexistente), nome com 128 bits aleatórios,
    `chmod 0600`, e só é aceito se a releitura devolver **exatamente** o
@@ -171,9 +171,10 @@ Ordem e proteções:
    simbólicos.
 
 Sem os parâmetros novos, `write()` se comporta como sempre (e, como antes,
-lança se o diretório falhar). Nota: `Deny from all` é a sintaxe do Apache 2.2
-(vale em 2.4 só com `mod_access_compat`); foi mantida idêntica à do V3RProp, e
-a proteção que não depende disso é o tmp do sistema ser a camada 1.
+lança se o diretório falhar). O `.htaccess` traz a regra nas duas sintaxes,
+`Require all denied` (Apache 2.4) e `Deny from all` (2.2): a do V3RProp só
+tinha a do 2.2, que no 2.4 vale apenas com `mod_access_compat` — e aqui mora
+material de chave privada. A outra proteção é o tmp do sistema ser a camada 1.
 
 O contrato que o assinador de cada plugin implementa:
 

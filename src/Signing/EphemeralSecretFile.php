@@ -211,10 +211,16 @@ final class EphemeralSecretFile {
 		return $candidates;
 	}
 
+	/** Nega acesso web nas duas gerações do Apache (ver `protectDirectory()`). */
+	private const HTACCESS = "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n";
+
 	/**
 	 * Protege a pasta de reserva contra listagem e acesso web: `.htaccess`
 	 * negando tudo + `index.php` vazio — o mesmo par de arquivos da pasta do
-	 * certificado no V3RProp. Idempotente; nunca sobrescreve o que já existe.
+	 * certificado no V3RProp, com a regra escrita para Apache 2.4
+	 * (`Require all denied`) e 2.2 (`Deny from all`): só `Deny from all` não
+	 * protege no 2.4 sem `mod_access_compat`, e aqui mora material de chave
+	 * privada. Idempotente; nunca sobrescreve o que já existe.
 	 */
 	private static function protectDirectory( string $dir ): bool {
 		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- classe roda fora do WordPress.
@@ -224,7 +230,7 @@ final class EphemeralSecretFile {
 
 		if ( ! file_exists( $dir . '/.htaccess' ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- idem.
-			file_put_contents( $dir . '/.htaccess', "Deny from all\n" );
+			file_put_contents( $dir . '/.htaccess', self::HTACCESS );
 		}
 
 		if ( ! file_exists( $dir . '/index.php' ) ) {
