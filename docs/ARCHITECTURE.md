@@ -368,6 +368,19 @@ Cifrar em repouso um documento cuja chave se perde de vez seria perda
 definitiva, e essa é a diferença que decide o corte, não o fato de uma
 coisa ser "segredo" e a outra não.
 
+**Consumidor que optou por outra fonte (V3RCore-Code#62, 19/12/2026):** o
+V3RProp (1.46.0, V3RProp#115) gera a chave no envio do certificado e a guarda
+numa opção do WordPress, sem autoload, entregando-a ao construtor público do
+cofre; a constante do `wp-config.php` continua com precedência. O motivo é de
+produto: o usuário comum não tem acesso ao `wp-config.php` e não conseguia
+configurar o certificado. **O custo, aceito pelo Bruno depois do contraponto:**
+com a chave no mesmo banco que a senha cifrada, uma cópia do banco basta para
+decifrar a senha do A1 — a cifragem passa a proteger só contra quem lê a
+tabela sem ler as opções. A biblioteca não mudou: o construtor público já
+permitia. Uma fonte de chave mais forte que dispense editar o `wp-config.php`
+(por exemplo, arquivo PHP gerado fora do banco e fora da pasta pública) fica
+como candidata na #62, para quando um segundo produto precisar.
+
 ### ADR-016 — Papéis orientados a dados: promovidos porque convergiram sozinhos, não porque dois consumidores pediram o mesmo (V3RCore-Code#39, v0.20.0)
 
 V3RLGPD e RIT360 Premiado escreveram, cada um por conta própria, o mesmo
