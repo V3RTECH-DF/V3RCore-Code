@@ -333,6 +333,37 @@ $valid = sodium_crypto_sign_verify_detached(
 - A chave pública embutida no plugin **não é segredo** (é o par público do
   ed25519 do servidor); a chave privada nunca sai do servidor de licenças.
 
+### 4.4 Lista de chaves públicas e `kid` opcional (V3RCore-Code#53)
+
+O cliente confia numa **lista** de chaves públicas — a principal, com que o
+servidor assina, e uma **reserva** (privada só no cofre) —, e não numa só. A
+resposta é aceita se **qualquer** chave da lista verificar a assinatura sobre
+o mesmo payload canônico (§4.2); nenhuma outra regra de §4.1–§4.3 muda.
+Implementação: `V3R\Core\Licensing\SignatureVerifier` (aceita string única,
+retrocompatível, ou lista); como o plugin passa a lista:
+`docs/integracao-em-plugin.md` §8.1. Lado do servidor (reserva, troca,
+ensaio): V3RTECH-DF/V3RLicense-Code#71.
+
+- **Lista vazia, ou sem nenhuma chave utilizável, recusa tudo** (falha
+  fechada). Chave inválida na lista (base64 quebrado, não tem 32 bytes) é
+  ignorada, sem derrubar as válidas.
+- **`kid` (opcional, no envelope).** O servidor PODE acrescentar ao envelope
+  um campo `kid` ao lado de `payload` e `signature`:
+  `{ "payload": {...}, "signature": "...", "kid": "<16 hex>" }`. Definição:
+  os 16 primeiros caracteres hexadecimais do SHA-256 da chave pública **crua**
+  (32 bytes) — o mesmo cálculo que o servidor já usa nos tokens de serviço
+  (`SignatureVerifier::kidOf()` calcula o do lado do cliente). O `kid` fica
+  **fora** da parte assinada (§4.1 só assina o `payload`).
+- **O `kid` é dica, não vínculo.** Se o envelope traz `kid` e a lista tem a
+  chave que ele aponta, ela é a primeira a ser tentada; sem `kid`, ou com `kid`
+  desconhecido, o cliente tenta todas. As demais chaves da lista **continuam
+  valendo** mesmo com `kid` presente. Decisão deliberada: como o `kid` não é
+  assinado, vincular a verificação a ele não acrescentaria segurança alguma
+  (quem altera o envelope também altera o `kid`), e abriria um modo de falha
+  novo — um servidor que rotule a chave de outro jeito derrubaria todo cliente.
+  O que o `kid` nunca pode fazer é **ampliar** o que se aceita: assinatura que
+  nenhuma chave da lista verifica é recusada com qualquer `kid`.
+
 ## 5. Política de cache no cliente
 
 - `/validate` é chamado no máximo **1x a cada 12h** por site, via transient

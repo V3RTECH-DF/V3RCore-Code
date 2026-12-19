@@ -549,7 +549,7 @@ add_action( 'plugins_loaded', function () {
         'meuplugin',                                          // product_slug no servidor de licenças
         __FILE__,                                              // arquivo principal do plugin
         $licenseConfig['api_url'],
-        $licenseConfig['public_key'],
+        $licenseConfig['public_keys'],                          // lista de chaves confiáveis (§8.1) — string única também vale
         '1.0.0',                                                // versão instalada do plugin (semver)
         'meuplugin_settings_view',                              // capability de leitura — ver nota abaixo
         'meuplugin_settings_manage'                             // capability de gestão — ver nota abaixo
@@ -579,7 +579,7 @@ add_action( 'plugins_loaded', function () {
 ```
 
 `Bootstrap::__construct(string $productSlug, string $pluginFile, string
-$apiBaseUrl, string $publicKey, string $pluginVersion, string $readCapability
+$apiBaseUrl, string|array $publicKey, string $pluginVersion, string $readCapability
 = Bootstrap::DEFAULT_CAPABILITY, ?string $manageCapability = null)` — capability
 **por operação** desde a issue #9 (docs/api-contract.md §8.2): o sexto
 argumento (`$readCapability`) autoriza `GET .../license` e
@@ -825,7 +825,7 @@ add_action( 'plugins_loaded', function () {
         'v3rmural',            // product_slug — o produto precisa estar marcado como gratuito no V3RLicense
         __FILE__,
         $licenseConfig['api_url'],
-        $licenseConfig['public_key'],
+        $licenseConfig['public_keys'],
         '1.0.0'
     ) )
         ->withFreeProduct()    // sem chave, sem tela, sem capability
@@ -956,17 +956,17 @@ torna testável antes do dia da implantação, inclusive para o estado
  * @param string|null $url_do_site   Valor vindo do wp-config.php, ou null.
  * @param string|null $chave_do_site Valor vindo do wp-config.php, ou null.
  * @param string      $url_padrao    Default de produção, embutido no build.
- * @param string      $chave_padrao  Default de produção, embutido no build.
+ * @param array       $chaves_padrao Defaults de produção, embutidos no build: principal + reserva (§8.1).
  * @param string      $placeholder   Valor da chave enquanto ela não existir.
  *
- * @return array{status: string, api_url?: string, public_key?: string}
+ * @return array{status: string, api_url?: string, public_keys?: array}
  *         status: 'ok' | 'incoerente' | 'chave_pendente'.
  */
 function meuplugin_decide_v3r_license_config(
     ?string $url_do_site,
     ?string $chave_do_site,
     string $url_padrao,
-    string $chave_padrao,
+    array $chaves_padrao,
     string $placeholder
 ): array {
     $veio_url   = null !== $url_do_site && '' !== $url_do_site;
@@ -976,15 +976,20 @@ function meuplugin_decide_v3r_license_config(
         return array( 'status' => 'incoerente' );
     }
 
+    // A chave do wp-config SOMA-SE à lista embutida (§8.1), nunca a substitui.
     if ( $veio_url ) {
-        return array( 'status' => 'ok', 'api_url' => $url_do_site, 'public_key' => $chave_do_site );
+        return array(
+            'status'      => 'ok',
+            'api_url'     => $url_do_site,
+            'public_keys' => SignatureVerifier::mergeKeys( $chaves_padrao, $chave_do_site ),
+        );
     }
 
-    if ( $placeholder === $chave_padrao ) {
+    if ( array() === array_diff( $chaves_padrao, array( $placeholder ) ) ) {
         return array( 'status' => 'chave_pendente' );
     }
 
-    return array( 'status' => 'ok', 'api_url' => $url_padrao, 'public_key' => $chave_padrao );
+    return array( 'status' => 'ok', 'api_url' => $url_padrao, 'public_keys' => SignatureVerifier::mergeKeys( $chaves_padrao ) );
 }
 ```
 
@@ -1007,7 +1012,7 @@ function meuplugin_resolve_v3r_license_config(): ?array {
         defined( 'V3R_LICENSE_API_URL' ) ? (string) V3R_LICENSE_API_URL : null,
         defined( 'V3R_LICENSE_PUBLIC_KEY' ) ? (string) V3R_LICENSE_PUBLIC_KEY : null,
         MEUPLUGIN_LICENSE_API_URL_PADRAO,   // default de produção — nome PRÓPRIO do plugin
-        MEUPLUGIN_LICENSE_PUBLIC_KEY_PADRAO, // idem; nunca sob o nome compartilhado
+        MEUPLUGIN_LICENSE_PUBLIC_KEYS_PADRAO, // idem (array: principal + reserva); nunca sob o nome compartilhado
         MEUPLUGIN_LICENSE_PUBLIC_KEY_PLACEHOLDER
     );
 
@@ -1019,7 +1024,7 @@ function meuplugin_resolve_v3r_license_config(): ?array {
     }
 
     return 'ok' === $decisao['status']
-        ? array( 'api_url' => $decisao['api_url'], 'public_key' => $decisao['public_key'] )
+        ? array( 'api_url' => $decisao['api_url'], 'public_keys' => $decisao['public_keys'] )
         : null;
 }
 ```
@@ -1035,3 +1040,42 @@ Os defaults de produção (`https://v3rtech.com.br/wp-json/v3r-license/v1` e a
 chave pública real) são os mesmos nos sete plugins — copie as duas funções,
 troque só o prefixo `meuplugin_`/`MEUPLUGIN_`, e mantenha os valores de
 produção idênticos entre eles.
+
+### 8.1 Lista de chaves: principal + reserva (V3RCore-Code#53)
+
+O terceiro argumento de `Bootstrap` aceita **uma chave (string, como sempre) ou
+uma lista de chaves** — a **principal**, com que o servidor assina hoje, e uma
+**reserva**, cuja chave privada fica só no cofre, fora de qualquer servidor.
+A resposta do servidor vale se **qualquer** chave da lista verificar. Se a
+principal se perder outra vez, o servidor passa a assinar com a reserva e
+nenhum site precisa ser reinstalado — a troca não chega por auto-atualização,
+porque a própria resposta de atualização é verificada com a chave embutida
+(foi o que a perda de 21/10/2026 mostrou).
+
+```php
+// Defaults de produção embutidos no build — nome PRÓPRIO do plugin (§8):
+const MEUPLUGIN_LICENSE_PUBLIC_KEYS_PADRAO = array(
+    'CHAVE_PUBLICA_PRINCIPAL_BASE64',
+    'CHAVE_PUBLICA_RESERVA_BASE64',
+);
+```
+
+**A constante `V3R_LICENSE_PUBLIC_KEY` do wp-config SOMA-SE à lista embutida;
+não a substitui.** Use `SignatureVerifier::mergeKeys( $embutidas, $do_wp_config )`
+(função pura, já usada na decisão de referência acima): devolve as embutidas
+mais a do wp-config, nessa ordem, sem repetir. O motivo: seis sites hospedados
+por nós receberam em 21/10/2026 a linha `V3R_LICENSE_PUBLIC_KEY` com a chave
+nova; se a constante substituísse a lista, esses sites ficariam só com uma
+chave e **não aceitariam a reserva** no dia em que ela fosse necessária —
+exatamente o cenário que a lista existe para cobrir. Somando, continuam
+aceitando a reserva embutida enquanto a linha não é retirada do wp-config.
+A regra do par (§8) não muda: URL e chave continuam vindo da mesma fonte; o que
+muda é que "a chave do site" passa a ser *mais uma* da lista, não a única.
+
+Chave inválida na lista (base64 quebrado, tamanho errado) é ignorada sem
+derrubar as válidas; lista sem nenhuma chave utilizável **recusa toda
+resposta** (falha fechada) — passa pelo mesmo caminho de erro de uma assinatura
+inválida (`docs/api-contract.md` §4.3). Argumento que não é string nem lista
+lança `InvalidArgumentException` na construção. Contrato do `kid` e da
+verificação: `docs/api-contract.md` §4.4.
+

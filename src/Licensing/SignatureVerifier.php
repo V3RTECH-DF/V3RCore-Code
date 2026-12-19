@@ -17,14 +17,65 @@ namespace V3R\Core\Licensing;
  */
 class SignatureVerifier {
 
-	/** @var string */
-	private $publicKey;
+	private const PUBLIC_KEY_BYTES = 32;
+
+	private const SIGNATURE_BYTES = 64;
 
 	/**
-	 * @param string $publicKeyBase64 Chave pública ed25519 embutida no plugin (não é segredo).
+	 * Chaves públicas confiáveis, base64, sem repetição, na ordem recebida.
+	 *
+	 * @var array<int, string>
 	 */
-	public function __construct( string $publicKeyBase64 ) {
-		$this->publicKey = $publicKeyBase64;
+	private $publicKeys;
+
+	/**
+	 * @param mixed $publicKeys string|array<int, string>. Chave pública ed25519 embutida no plugin (não é segredo) ou
+	 *                                              lista delas — principal + reserva (docs/api-contract.md §4.4).
+	 *                                              A resposta vale se QUALQUER uma verificar. String única continua
+	 *                                              valendo (retrocompatível). Item inválido é ignorado sem derrubar
+	 *                                              os válidos; lista sem nenhuma chave utilizável recusa tudo.
+	 *
+	 * @throws \InvalidArgumentException Quando o argumento não é string nem lista.
+	 */
+	public function __construct( $publicKeys ) {
+		if ( ! is_string( $publicKeys ) && ! is_array( $publicKeys ) ) {
+			throw new \InvalidArgumentException( 'SignatureVerifier: a chave pública deve ser string ou lista de strings.' );
+		}
+
+		$this->publicKeys = self::normalizeKeys( $publicKeys );
+	}
+
+	/**
+	 * Junta a lista embutida no plugin com uma chave extra vinda de fora
+	 * (a constante `V3R_LICENSE_PUBLIC_KEY` do wp-config.php): a extra SOMA-SE
+	 * à lista, depois das embutidas e sem repetir — nunca a substitui. Assim o
+	 * site que ainda tem a linha no wp-config continua aceitando a reserva
+	 * embutida (V3RCore-Code#53). Função pura: não lê constante nenhuma.
+	 *
+	 * @param string|array<int, string> $embedded Chave(s) embutida(s) no build do plugin.
+	 * @param string|null               $extra    Chave vinda do wp-config, ou null/vazia quando não há.
+	 * @return array<int, string>
+	 */
+	public static function mergeKeys( $embedded, ?string $extra = null ): array {
+		$keys = is_array( $embedded ) ? $embedded : array( $embedded );
+
+		if ( null !== $extra ) {
+			$keys[] = $extra;
+		}
+
+		return self::normalizeKeys( $keys );
+	}
+
+	/**
+	 * Identificador (`kid`) de uma chave pública: os 16 primeiros hex do
+	 * SHA-256 da chave crua (32 bytes) — o mesmo cálculo que o servidor de
+	 * licenças já usa nos tokens de serviço. Null quando a chave não é uma
+	 * ed25519 em base64 válida.
+	 */
+	public static function kidOf( string $publicKeyBase64 ): ?string {
+		$raw = self::decodeKey( $publicKeyBase64 );
+
+		return null === $raw ? null : substr( hash( 'sha256', $raw ), 0, 16 );
 	}
 
 	/**
@@ -41,12 +92,17 @@ class SignatureVerifier {
 	/**
 	 * @param array<string, mixed> $payload         Payload recebido, tal como o servidor o serializou.
 	 * @param string               $signatureBase64 Assinatura em base64 (variante original, com padding).
+	 * @param string|null          $kid             `kid` do envelope, quando o servidor o enviou. É DICA, não
+	 *                                              vínculo: a chave que ele aponta é tentada primeiro, mas as demais
+	 *                                              da lista continuam valendo. O `kid` fica fora da parte assinada,
+	 *                                              então não pode ampliar o que é aceito — só o que a lista confia
+	 *                                              (docs/api-contract.md §4.4).
 	 *
 	 * @throws \RuntimeException Quando nenhuma implementação de sodium está disponível —
 	 *                            este é um impedimento de ambiente, não deve ser confundido
 	 *                            com "assinatura inválida".
 	 */
-	public function verify( array $payload, string $signatureBase64 ): bool {
+	public function verify( array $payload, string $signatureBase64, ?string $kid = null ): bool {
 		if ( ! $this->isAvailable() ) {
 			throw new \RuntimeException(
 				'sodium_crypto_sign_verify_detached indisponível — verifique sodium_compat/libsodium'
@@ -54,15 +110,90 @@ class SignatureVerifier {
 		}
 
 		$signature = base64_decode( $signatureBase64, true );
-		$publicKey = base64_decode( $this->publicKey, true );
 
-		if ( false === $signature || false === $publicKey || '' === $signature || '' === $publicKey ) {
+		if ( false === $signature || strlen( $signature ) !== self::SIGNATURE_BYTES ) {
 			return false;
 		}
 
 		$canonical = $this->canonicalize( $payload );
 
-		return sodium_crypto_sign_verify_detached( $signature, $canonical, $publicKey );
+		foreach ( $this->orderedKeys( $kid ) as $rawKey ) {
+			try {
+				if ( sodium_crypto_sign_verify_detached( $signature, $canonical, $rawKey ) ) {
+					return true;
+				}
+			} catch ( \Throwable $exception ) {
+				// Uma chave que o sodium recusa não derruba as demais da lista.
+				continue;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Chaves cruas utilizáveis; a apontada pelo `kid` (se houver e se
+	 * conhecida) vai à frente. Chave inválida já foi descartada aqui.
+	 *
+	 * @return array<int, non-empty-string>
+	 */
+	private function orderedKeys( ?string $kid ): array {
+		$first = array();
+		$rest  = array();
+
+		foreach ( $this->publicKeys as $key ) {
+			$raw = self::decodeKey( $key );
+
+			if ( null === $raw ) {
+				continue;
+			}
+
+			if ( null !== $kid && '' !== $kid && self::kidOf( $key ) === $kid ) {
+				$first[] = $raw;
+			} else {
+				$rest[] = $raw;
+			}
+		}
+
+		return array_merge( $first, $rest );
+	}
+
+	/**
+	 * @param array<int|string, mixed>|string $keys
+	 * @return array<int, string>
+	 */
+	private static function normalizeKeys( $keys ): array {
+		$keys = is_array( $keys ) ? $keys : array( $keys );
+		$out  = array();
+
+		foreach ( $keys as $key ) {
+			if ( ! is_string( $key ) ) {
+				continue;
+			}
+
+			$key = trim( $key );
+
+			if ( '' !== $key && ! in_array( $key, $out, true ) ) {
+				$out[] = $key;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Chave crua de 32 bytes, ou null quando não é base64 válido de ed25519.
+	 *
+	 * @return non-empty-string|null
+	 */
+	private static function decodeKey( string $keyBase64 ): ?string {
+		$raw = base64_decode( $keyBase64, true );
+
+		if ( false === $raw || strlen( $raw ) !== self::PUBLIC_KEY_BYTES ) {
+			return null;
+		}
+
+		return $raw;
 	}
 
 	/**

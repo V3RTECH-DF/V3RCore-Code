@@ -185,7 +185,10 @@ class HttpApiClient implements ApiClientInterface {
 			throw $this->signatureInvalid( 'Resposta sem payload/signature no formato esperado' );
 		}
 
-		if ( ! $this->verifySignatureDefensively( $decoded['payload'], $decoded['signature'] ) ) {
+		// `kid` opcional do envelope (§4.4): dica de qual chave da lista tentar primeiro.
+		$kid = isset( $decoded['kid'] ) && is_string( $decoded['kid'] ) ? $decoded['kid'] : null;
+
+		if ( ! $this->verifySignatureDefensively( $decoded['payload'], $decoded['signature'], $kid ) ) {
 			throw $this->signatureInvalid( 'Assinatura da resposta inválida ou ausente' );
 		}
 
@@ -206,12 +209,13 @@ class HttpApiClient implements ApiClientInterface {
 	 *
 	 * @param array<string, mixed> $payload
 	 * @param string               $signature
+	 * @param string|null          $kid
 	 *
 	 * @throws \RuntimeException Repassada quando sodium está indisponível (impedimento de ambiente).
 	 */
-	private function verifySignatureDefensively( array $payload, string $signature ): bool {
+	private function verifySignatureDefensively( array $payload, string $signature, ?string $kid = null ): bool {
 		try {
-			return $this->verifier->verify( $payload, $signature );
+			return $this->verifier->verify( $payload, $signature, $kid );
 		} catch ( \RuntimeException $exception ) {
 			throw $exception;
 		} catch ( \Throwable $exception ) {
