@@ -21,7 +21,7 @@ Publicadas em 19/12/2026, todas com testes verdes e a suíte completa verde:
 - **v3r-core 0.29.0** (mesmo dia, depois): `attachSourceReference()` para migrar vínculo de assinatura antigo (#64, pedido do V3RProp#119).
 - **v3r-core 0.30.0**: chaves de produção do servidor de licenças (principal + reserva) em `ServerKeys::PRODUCTION` (#65). V3RHelp, V3RProp e V3RMural ainda embutem a chave perdida em 21/10 e dependem da linha do wp-config até adotarem. A troca de assinatura no servidor (V3RLicense#71) só depois que os plugins publicarem com a 0.30.0.
 - **Pacote de tela por `.tgz` do release** (V3RFront-Code#3): instalar por https com `allow-remote=root`; por git o npm recusa troca de tag e, no npm 12, instala sem o `dist`. A publicação (`sync-all.sh -f`) anexa o `.tgz` sozinha quando o HEAD é a tag.
-- **v3r-release 0.2.0**: receita de empacotar + conferência, etapa do robô para o GitHub, aviso de falha por issue. É a primeira versão etiquetada.
+- **v3r-release 0.2.0**: receita de empacotar + conferência, etapa do robô para o GitHub, aviso de falha por issue. É a primeira versão etiquetada. **0.2.1**: item 10 aceita biblioteca sem namespace prefixada por `classmap_prefix` (v3r-release#2), setup-node v6 com cache opcional. Publicar a v3r-release: o modelo da casa não sobe o arquivo VERSION (sem tipo texto puro); escrever VERSION, exemplo e changelog à mão e usar `projeto/bin/publicar.sh --sem-subir-versao`.
 
 Pronto e **validado ao vivo** no WordPress local: #50 (endereços antigos), #59 (atualização automática), #49 (página pública na cor da marca).
 Pronto e **não validado**: o envio real ao servidor de licenças pela ação da v3r-release, que só rodou em ensaio. A primeira publicação real de cada produto precisa ser acompanhada.
