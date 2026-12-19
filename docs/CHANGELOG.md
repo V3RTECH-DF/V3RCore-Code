@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.29.0] — 2026-12-19
+
+### Adicionado
+- **Migrar o vínculo código → documento de registros antigos de assinatura**
+  (V3RCore-Code#64). Plugin que guardava esse vínculo por conta própria antes
+  da 0.28.0 pode anexar a referência do documento aos códigos já emitidos
+  (`AuthenticityRegistry::attachSourceReference()`) e apagar a leitura antiga,
+  sem que o código impresso nos PDFs já enviados deixe de ser encontrado. Só
+  preenche o que está vazio: repetir é inofensivo, e trocar uma referência já
+  gravada é recusado.
+
 ## [0.28.0] — 2026-12-19
 
 ### Adicionado

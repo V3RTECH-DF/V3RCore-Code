@@ -209,6 +209,62 @@ final class AuthenticityRegistry {
 	}
 
 	/**
+	 * Anexa a referência do documento de origem (e, se o registro ainda não
+	 * tiver, o detalhe do motivo) a um código JÁ EMITIDO (V3RCore-Code#64).
+	 * Caso de uso: migrar o vínculo código → documento que o plugin guardava
+	 * em opção própria antes de passar a usar `issue( ..., $sourceReference )`,
+	 * para poder apagar essa opção sem que o código impresso nos PDFs já
+	 * enviados deixe de ser encontrado pelo painel.
+	 *
+	 * Só preenche o que está vazio: a MESMA referência de novo é aceita e não
+	 * grava nada (idempotente — a migração pode rodar mais de uma vez);
+	 * referência DIFERENTE da gravada é recusada; detalhe já gravado nunca é
+	 * sobrescrito (é o detalhe do modo corrente, que `changeMode()` mantém).
+	 * Modo, emissão, resumo e histórico não mudam, e a visão pública também
+	 * não: a referência é dado interno.
+	 *
+	 * @param string      $code            Código já emitido por issue().
+	 * @param string      $sourceReference Identificador opaco do documento (até 255 caracteres, não vazio).
+	 * @param string|null $reasonDetail    Detalhe do motivo (até 500 caracteres), usado só se o registro não tiver.
+	 *
+	 * @throws AuthenticitySealingException Código inexistente, ou referência diferente da já gravada (nada é gravado).
+	 * @throws \InvalidArgumentException    Referência vazia; referência ou detalhe acima do limite.
+	 */
+	public function attachSourceReference( string $code, string $sourceReference, ?string $reasonDetail = null ): AuthenticityRecord {
+		if ( '' === trim( $sourceReference ) ) {
+			throw new \InvalidArgumentException( 'AuthenticityRegistry::attachSourceReference: referência vazia.' );
+		}
+
+		$record = $this->find( $code );
+
+		if ( null === $record ) {
+			throw new AuthenticitySealingException(
+				AuthenticitySealingException::CODIGO_INEXISTENTE,
+				"AuthenticityRegistry::attachSourceReference: código inexistente '{$code}'."
+			);
+		}
+
+		$current = $record->sourceReference();
+
+		if ( null !== $current ) {
+			if ( $current === $sourceReference ) {
+				return $record;
+			}
+
+			throw new AuthenticitySealingException(
+				AuthenticitySealingException::REFERENCIA_DIVERGENTE,
+				"AuthenticityRegistry::attachSourceReference: código '{$code}' já tem outra referência de documento."
+			);
+		}
+
+		$attached = $record->withSourceReference( $sourceReference, $reasonDetail );
+
+		$this->store->set( $this->storageKey( $record->code() ), $attached->toArray() );
+
+		return $attached;
+	}
+
+	/**
 	 * Dado um código, devolve o que aquele documento é, quando foi emitido
 	 * e como foi assinado — ou null se o código não corresponde a nada
 	 * emitido (inclusive quando o texto digitado nem chega a ter o formato

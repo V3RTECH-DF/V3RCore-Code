@@ -36,6 +36,13 @@ class AuthenticitySealingException extends \RuntimeException {
 	 */
 	public const RESUMO_DIVERGENTE = 'resumo_divergente';
 
+	/**
+	 * O registro já tem referência do documento de origem, e a apresentada
+	 * agora é OUTRA (V3RCore-Code#64). Anexar a MESMA é aceito e não faz
+	 * nada; trocar mudaria a que documento um código já impresso pertence.
+	 */
+	public const REFERENCIA_DIVERGENTE = 'referencia_divergente';
+
 	/** @var string */
 	private $errorCode;
 

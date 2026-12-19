@@ -239,6 +239,25 @@ $record->reasonDetail();    // 'certificado_vencido'
 Registros gravados antes desta versão continuam sendo lidos: os dois campos
 (e o histórico, abaixo) são opcionais no formato persistido e vêm `null`/vazio.
 
+**Migrar o vínculo de registros antigos (`#64`, 0.29.0).** Plugin que guardava
+o vínculo código → documento em opção própria, antes de passar a usar a
+referência da biblioteca, anexa a referência aos registros já emitidos e só
+então apaga a opção:
+
+```php
+$registry->attachSourceReference( $codigo, 'proposta:4821', $detalheAntigo );
+```
+
+- Só preenche o que está vazio. A **mesma** referência de novo não grava nada
+  (a migração pode rodar mais de uma vez); referência **diferente** da gravada
+  lança `AuthenticitySealingException` (`REFERENCIA_DIVERGENTE`) sem gravar.
+- O detalhe só entra se o registro ainda não tiver um; nunca sobrescreve o do
+  modo corrente.
+- Modo, emissão, resumo, histórico e a visão pública não mudam. Código
+  inexistente lança `CODIGO_INEXISTENTE`; referência vazia ou acima de 255
+  caracteres lança `InvalidArgumentException`.
+- O formato persistido é o mesmo da 0.28.0 (versões anteriores leem igual).
+
 #### Trocar o modo de um código já emitido (`#61`)
 
 Quando a assinatura falha **depois** de o PDF ter sido impresso como

@@ -209,6 +209,15 @@ final class AuthenticityRecord {
 	}
 
 	/**
+	 * Novo registro com a referência do documento de origem (e, se ainda
+	 * não houver, o detalhe do motivo) — tudo o mais igual (V3RCore-Code#64).
+	 * Quem decide se pode anexar é `AuthenticityRegistry::attachSourceReference()`.
+	 */
+	public function withSourceReference( string $sourceReference, ?string $reasonDetail ): self {
+		return new self( $this->code, $this->mode, $this->emittedAt, $this->fileHash, $sourceReference, $this->reasonDetail ?? $reasonDetail, $this->modeHistory );
+	}
+
+	/**
 	 * Novo registro com o modo trocado — MESMO código, mesma emissão e mesmo
 	 * resumo; só o modo, o detalhe corrente e o histórico mudam
 	 * (V3RCore-Code#61). Não valida nada além do vocabulário: quem decide se a
