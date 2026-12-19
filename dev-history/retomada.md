@@ -24,11 +24,11 @@ Versões correntes, todas publicadas em 19/12/2026 com testes verdes:
 
 Adoção:
 - **V3RProp**: core 0.30.0 em produção (1.49.0). Publica pela receita única desde a 1.49.1, com pacote equivalente ao anterior. Front 0.9.1 adotado e validado ao vivo, sai no próximo bloco (V3RProp#124).
-- **V3RLicense**: front 0.9.1 adotado (commit 35b59e5), sai na v0.54.0 (V3RLicense#114).
+- **V3RLicense**: front 0.9.1 publicado na v0.54.0, em produção desde 19/12 16:02 (V3RLicense#114, fechada).
 - **Demais** (V3RLGPD, V3RHelp, V3REvent, GE Associados, Premiado, Solidário, V3RAnalytics e V3RMural): issue "Adotar v3r-core 0.30.0 e v3r-front 0.9.1" aberta e atualizada. Receita de publicação: 8 issues abertas.
 - ⚠️ **V3RHelp e V3RMural ainda embutem a chave perdida em 21/10** (kid `1071fc47cc219674`) e só validam licença em site com a linha do wp-config. Devem adotar a 0.30.0 primeiro. A troca de assinatura no servidor (V3RLicense#71) espera todos os plugins.
 
-O índice só passa o V3RProp e o V3RLicense para o front 0.9.1 quando as versões deles saírem.
+O índice já lista o V3RLicense na 0.9.1; o V3RProp entra quando a versão dele sair.
 
 ## O que a última sessão fez
 
