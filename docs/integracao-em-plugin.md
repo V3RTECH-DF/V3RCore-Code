@@ -863,6 +863,40 @@ novidade" — o modo não "libera" nada que o servidor não libere.
 pública embutida (`FreeLicense::KEY`) por `withFreeProduct()` e marcar o
 produto como gratuito no V3RLicense.
 
+## 7.7 Atualização automática do WordPress ligada de fábrica (V3RCore-Code#59)
+
+O WordPress liga a atualização automática **por plugin**, e o padrão dele é
+desligada. O `UpdateGate` e o Plugin Update Checker só *oferecem* a versão;
+sem Easy Updates Manager (ou clique em "Atualizar") ela não entra sozinha.
+A decisão da casa é que os plugins nascem com a atualização automática
+**ligada**.
+
+**Não há nada a fazer no plugin além de subir a versão da biblioteca:** o
+`Updater\UpdateChecker::register()` (chamado por `Bootstrap::boot()`, inclusive
+no modo produto gratuito) executa `Updater\AutoUpdateOptIn::apply()`.
+
+Regras:
+
+- **Uma vez só, por plugin.** Na primeira carga com esta versão o plugin
+  (`plugin_basename`) entra em `auto_update_plugins` e a opção
+  `v3r_core_autoupdate_optin_<slug>` registra que já foi feito. Depois disso o
+  administrador pode desligar pelo painel e a escolha **persiste** nas versões
+  seguintes. A biblioteca nunca usa o filtro `auto_update_plugin` (forçaria o
+  valor e tiraria a escolha do site).
+- **Instalações existentes** recebem a ligação na primeira carga após
+  atualizar a biblioteca. Consequência aceita: quem tinha desligado antes volta
+  a ligado uma vez.
+- **Só o próprio plugin** é tocado; os demais itens da lista ficam como estão.
+- **Multisite:** a lista `auto_update_plugins` é global da rede (o core a lê com
+  `get_site_option`), então a lista e a marca usam `site_option`, nunca
+  `option`. Assim um subsite não religa o que o super administrador desligou.
+  Testado em `tests/Updater/AutoUpdateOptInTest.php`.
+- **Atualização automática de plugins desabilitada no site por completo**
+  (`wp_is_auto_update_enabled_for_type( 'plugin' )` falso, ou filtro
+  `plugins_auto_update_enabled` falso): **nada é gravado, nem a marca.** Quando
+  o recurso voltar, o plugin ainda recebe a ligação inicial.
+- Custo: depois da marca, uma leitura de opção por carga e nenhuma gravação.
+
 ## 8. Configuração de produção: URL e chave pública via constantes
 
 > **Decisão de rollout, válida para os sete plugins clientes** (V3REvent,

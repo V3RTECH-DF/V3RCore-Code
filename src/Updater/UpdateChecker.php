@@ -67,6 +67,10 @@ class UpdateChecker {
 	 * de verdade por baixo (function_exists('add_filter')); do contrário, é
 	 * um no-op seguro, exatamente como a fatia 1 já garantia.
 	 *
+	 * Também liga, uma única vez, a atualização automática do plugin no
+	 * WordPress (Updater\AutoUpdateOptIn, V3RCore-Code#59) — por este ponto os
+	 * plugins já passam, então adotar é só subir a versão da biblioteca.
+	 *
 	 * Idempotente: chamadas repetidas não duplicam hooks.
 	 */
 	public function register(): void {
@@ -77,6 +81,13 @@ class UpdateChecker {
 		if ( ! function_exists( 'add_filter' ) ) {
 			// Ambiente sem WordPress carregado (ex.: testes de unidade).
 			return;
+		}
+
+		// V3RCore-Code#59: o plugin nasce com a atualização automática do
+		// WordPress ligada (uma vez; depois a escolha é do administrador).
+		$autoUpdate = AutoUpdateOptIn::forWordPress( $this->pluginFile, $this->productSlug );
+		if ( null !== $autoUpdate ) {
+			$autoUpdate->apply();
 		}
 
 		$apiClient   = $this->licenseManager->getApiClient();
