@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.30.0] — 2026-12-19
+
+### Adicionado
+- **Chaves de produção do servidor de licenças na biblioteca, principal e
+  reserva** (V3RCore-Code#65). Os plugins passam a apontar para
+  `ServerKeys::PRODUCTION` em vez de cada um copiar a sua chave: a próxima
+  versão de cada plugin já carrega a reserva, e no dia em que o servidor
+  trocar de chave os sites continuam validando a licença sem reinstalar nada.
+  O servidor continua assinando com a principal até essa troca ser ensaiada
+  (V3RLicense#71).
+
 ## [0.29.0] — 2026-12-19
 
 ### Adicionado

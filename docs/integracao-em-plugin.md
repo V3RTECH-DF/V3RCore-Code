@@ -1097,10 +1097,9 @@ function meuplugin_resolve_v3r_license_config(): ?array {
 > expressão impede. É uma expressão regular de uma linha, e serve igual
 > nos sete.
 
-Os defaults de produção (`https://v3rtech.com.br/wp-json/v3r-license/v1` e a
-chave pública real) são os mesmos nos sete plugins — copie as duas funções,
-troque só o prefixo `meuplugin_`/`MEUPLUGIN_`, e mantenha os valores de
-produção idênticos entre eles.
+Os defaults de produção (`https://v3rtech.com.br/wp-json/v3r-license/v1` e as
+chaves públicas, em `ServerKeys::PRODUCTION` — §8.1) são os mesmos nos plugins —
+copie as duas funções e troque só o prefixo `meuplugin_`/`MEUPLUGIN_`.
 
 ### 8.1 Lista de chaves: principal + reserva (V3RCore-Code#53)
 
@@ -1113,13 +1112,21 @@ nenhum site precisa ser reinstalado — a troca não chega por auto-atualizaçã
 porque a própria resposta de atualização é verificada com a chave embutida
 (foi o que a perda de 21/10/2026 mostrou).
 
+**A partir da 0.30.0, não copie chave nenhuma: aponte para `ServerKeys::PRODUCTION`**
+(V3RCore-Code#65), que já traz a principal (`kid` `77cc7a4ead7c92d5`) e a
+reserva (`7cd5a7f7f5ae5306`). Chave pública não é segredo, e a cópia por plugin
+foi o que deixou três deles com a principal perdida em 21/10/2026 embutida.
+
 ```php
-// Defaults de produção embutidos no build — nome PRÓPRIO do plugin (§8):
-const MEUPLUGIN_LICENSE_PUBLIC_KEYS_PADRAO = array(
-    'CHAVE_PUBLICA_PRINCIPAL_BASE64',
-    'CHAVE_PUBLICA_RESERVA_BASE64',
-);
+use V3R\Core\Licensing\ServerKeys;
+
+// Defaults de produção — nome PRÓPRIO do plugin (§8), valor da biblioteca:
+const MEUPLUGIN_LICENSE_PUBLIC_KEYS_PADRAO = ServerKeys::PRODUCTION;
 ```
+
+Quando o servidor trocar de chave (V3RLicense#71), basta o plugin subir a
+biblioteca. Plugin com a biblioteca prefixada pelo Strauss usa o nome
+prefixado da classe, como qualquer outra.
 
 **A constante `V3R_LICENSE_PUBLIC_KEY` do wp-config SOMA-SE à lista embutida;
 não a substitui.** Use `SignatureVerifier::mergeKeys( $embutidas, $do_wp_config )`
