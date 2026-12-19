@@ -24,6 +24,60 @@ final class LicenseStorageTest extends TestCase {
 		$this->storage = new LicenseStorage( 'v3rlgpd', $this->options, $this->cache );
 	}
 
+	public function test_test_environment_fields_round_trip(): void {
+		$state = ( new LicenseState( 'V3RL-AAAA', LicenseStatus::ACTIVE, null, 0, 3, null, null, 'v3rlgpd' ) )->withTestEnvironment( true, 'homolog.cliente.com.br' );
+
+		$this->storage->save( $state );
+		$loaded = $this->storage->load( 'v3rlgpd' );
+
+		self::assertTrue( $loaded->isTestEnvironment() );
+		self::assertSame( 'homolog.cliente.com.br', $loaded->getClassifiedDomain() );
+	}
+
+	/**
+	 * Fronteira: estado gravado por versão anterior da biblioteca, sem os dois
+	 * campos, continua sendo lido — como produção, nunca como erro.
+	 */
+	public function test_state_saved_by_an_older_version_without_the_fields_still_loads(): void {
+		$this->options->set(
+			$this->storage->getOptionName(),
+			array(
+				'key'              => 'V3RL-AAAA',
+				'status'           => 'active',
+				'expires_at'       => null,
+				'activations_used' => 2,
+				'activations_max'  => 5,
+				'last_checked_at'  => null,
+				'grace_until'      => null,
+				'product_slug'     => 'v3rlgpd',
+			)
+		);
+
+		$loaded = $this->storage->load( 'v3rlgpd' );
+
+		self::assertSame( LicenseStatus::ACTIVE, $loaded->getStatus() );
+		self::assertSame( 2, $loaded->getActivationsUsed() );
+		self::assertFalse( $loaded->isTestEnvironment() );
+		self::assertSame( '', $loaded->getClassifiedDomain() );
+	}
+
+	public function test_corrupt_test_fields_in_storage_load_as_production(): void {
+		$this->options->set(
+			$this->storage->getOptionName(),
+			array(
+				'key'                 => 'V3RL-AAAA',
+				'status'              => 'active',
+				'is_test_environment' => 'sim',
+				'classified_domain'   => array( 'x' ),
+			)
+		);
+
+		$loaded = $this->storage->load( 'v3rlgpd' );
+
+		self::assertFalse( $loaded->isTestEnvironment() );
+		self::assertSame( '', $loaded->getClassifiedDomain() );
+	}
+
 	public function test_load_without_prior_save_is_neutral(): void {
 		$state = $this->storage->load( 'v3rlgpd' );
 

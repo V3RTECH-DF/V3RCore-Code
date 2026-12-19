@@ -55,6 +55,23 @@ final class LicenseState implements JsonSerializable {
 	/** @var string */
 	private $productSlug;
 
+	/**
+	 * Verdadeiro quando o servidor classificou esta ativação como de ambiente
+	 * de teste (payload assinado de /activate e /validate — V3RCore-Code#54).
+	 * Ativação de teste não consome as licenças contratadas.
+	 *
+	 * @var bool
+	 */
+	private $isTestEnvironment;
+
+	/**
+	 * Domínio que o servidor usou para classificar a ativação ("" quando o
+	 * servidor não informou — servidor antigo ou estado gravado antes deste campo).
+	 *
+	 * @var string
+	 */
+	private $classifiedDomain;
+
 	public function __construct(
 		string $key,
 		string $status,
@@ -63,7 +80,9 @@ final class LicenseState implements JsonSerializable {
 		?int $activationsMax,
 		?DateTimeImmutable $lastCheckedAt,
 		?DateTimeImmutable $graceUntil,
-		string $productSlug
+		string $productSlug,
+		bool $isTestEnvironment = false,
+		string $classifiedDomain = ''
 	) {
 		$this->key             = $key;
 		$this->status          = LicenseStatus::isValid( $status ) ? $status : LicenseStatus::INVALID;
@@ -73,6 +92,9 @@ final class LicenseState implements JsonSerializable {
 		$this->lastCheckedAt   = $lastCheckedAt;
 		$this->graceUntil      = $graceUntil;
 		$this->productSlug     = $productSlug;
+
+		$this->isTestEnvironment = $isTestEnvironment;
+		$this->classifiedDomain  = $classifiedDomain;
 	}
 
 	/**
@@ -119,6 +141,14 @@ final class LicenseState implements JsonSerializable {
 		return $this->productSlug;
 	}
 
+	public function isTestEnvironment(): bool {
+		return $this->isTestEnvironment;
+	}
+
+	public function getClassifiedDomain(): string {
+		return $this->classifiedDomain;
+	}
+
 	public function withStatus( string $status ): self {
 		return new self(
 			$this->key,
@@ -128,7 +158,9 @@ final class LicenseState implements JsonSerializable {
 			$this->activationsMax,
 			$this->lastCheckedAt,
 			$this->graceUntil,
-			$this->productSlug
+			$this->productSlug,
+			$this->isTestEnvironment,
+			$this->classifiedDomain
 		);
 	}
 
@@ -141,7 +173,9 @@ final class LicenseState implements JsonSerializable {
 			$this->activationsMax,
 			$lastCheckedAt,
 			$this->graceUntil,
-			$this->productSlug
+			$this->productSlug,
+			$this->isTestEnvironment,
+			$this->classifiedDomain
 		);
 	}
 
@@ -154,7 +188,24 @@ final class LicenseState implements JsonSerializable {
 			$this->activationsMax,
 			$this->lastCheckedAt,
 			$graceUntil,
-			$this->productSlug
+			$this->productSlug,
+			$this->isTestEnvironment,
+			$this->classifiedDomain
+		);
+	}
+
+	public function withTestEnvironment( bool $isTestEnvironment, string $classifiedDomain ): self {
+		return new self(
+			$this->key,
+			$this->status,
+			$this->expiresAt,
+			$this->activationsUsed,
+			$this->activationsMax,
+			$this->lastCheckedAt,
+			$this->graceUntil,
+			$this->productSlug,
+			$isTestEnvironment,
+			$classifiedDomain
 		);
 	}
 
@@ -240,6 +291,8 @@ final class LicenseState implements JsonSerializable {
 			'last_checked_at'  => $this->lastCheckedAt ? $this->lastCheckedAt->format( DATE_ATOM ) : null,
 			'grace_until'      => $this->graceUntil ? $this->graceUntil->format( DATE_ATOM ) : null,
 			'product_slug'     => $this->productSlug,
+			'is_test_environment' => $this->isTestEnvironment,
+			'classified_domain'   => $this->classifiedDomain,
 		);
 	}
 

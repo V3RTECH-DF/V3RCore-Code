@@ -340,6 +340,131 @@ final class LicenseManagerTest extends TestCase {
 	}
 
 	/**
+	 * V3RCore-Code#54: o payload assinado diz que é ambiente de teste.
+	 *
+	 * @param array<string, mixed> $extra
+	 * @return array{payload: array<string, mixed>, signature: string}
+	 */
+	private function payloadWith( array $extra ): array {
+		return TestSigner::sign(
+			array_merge(
+				array(
+					'status'           => 'active',
+					'expires_at'       => null,
+					'activations_used' => 0,
+					'activations_max'  => 3,
+					'product_slug'     => 'v3rlgpd',
+				),
+				$extra
+			)
+		);
+	}
+
+	public function test_activate_reads_test_environment_fields_from_signed_payload(): void {
+		$envelope = $this->payloadWith(
+			array(
+				'is_test_environment' => true,
+				'classified_domain'   => 'homolog.cliente.com.br',
+			)
+		);
+		$this->transport->enqueue( HttpTransportResult::success( 200, (string) json_encode( $envelope ) ) );
+
+		$state = $this->manager->activate( 'V3RL-AAAA' );
+
+		self::assertTrue( $state->isTestEnvironment() );
+		self::assertSame( 'homolog.cliente.com.br', $state->getClassifiedDomain() );
+		// ...e o que foi gravado também (a tela lê do armazenamento, não do payload).
+		self::assertTrue( $this->manager->getState()->isTestEnvironment() );
+		self::assertSame( 'homolog.cliente.com.br', $this->manager->getState()->getClassifiedDomain() );
+	}
+
+	public function test_refresh_updates_test_environment_fields_both_ways(): void {
+		$this->transport->enqueue(
+			HttpTransportResult::success(
+				200,
+				(string) json_encode(
+					$this->payloadWith(
+						array(
+							'is_test_environment' => true,
+							'classified_domain' => 'dev.local',
+						)
+					)
+				)
+			)
+		);
+		$this->manager->activate( 'V3RL-AAAA' );
+
+		$this->transport->enqueue(
+			HttpTransportResult::success(
+				200,
+				(string) json_encode(
+					$this->payloadWith(
+						array(
+							'is_test_environment' => false,
+							'classified_domain' => 'cliente.com.br',
+						)
+					)
+				)
+			)
+		);
+		$state = $this->manager->refresh( true );
+
+		self::assertFalse( $state->isTestEnvironment() );
+		self::assertSame( 'cliente.com.br', $state->getClassifiedDomain() );
+	}
+
+	public function test_payload_without_the_test_fields_behaves_as_before(): void {
+		$this->transport->enqueue( HttpTransportResult::success( 200, (string) json_encode( $this->payloadWith( array() ) ) ) );
+
+		$state = $this->manager->activate( 'V3RL-AAAA' );
+
+		self::assertFalse( $state->isTestEnvironment() );
+		self::assertSame( '', $state->getClassifiedDomain() );
+	}
+
+	public function test_malformed_test_fields_are_not_taken_as_test_environment(): void {
+		$this->transport->enqueue(
+			HttpTransportResult::success(
+				200,
+				(string) json_encode(
+					$this->payloadWith(
+						array(
+							'is_test_environment' => 'true',
+							'classified_domain' => array( 'x' ),
+						)
+					)
+				)
+			)
+		);
+
+		$state = $this->manager->activate( 'V3RL-AAAA' );
+
+		self::assertFalse( $state->isTestEnvironment() );
+		self::assertSame( '', $state->getClassifiedDomain() );
+	}
+
+	/**
+	 * V3RCore-Code#33: a conferência periódica leva a versão instalada, para o
+	 * registro de ativação do servidor deixar de ficar na versão do dia da ativação.
+	 */
+	public function test_refresh_sends_the_installed_plugin_version_in_validate(): void {
+		$this->activateSuccessfully();
+
+		$this->transport->enqueue( HttpTransportResult::success( 200, (string) json_encode( $this->activePayload( new DateTimeImmutable() ) ) ) );
+		$this->manager->refresh( true );
+
+		$calls = $this->transport->getCalls();
+		$body  = $calls[1]['body'];
+		self::assertStringEndsWith( '/validate', $calls[1]['url'] );
+		self::assertIsArray( $body );
+		self::assertSame( '1.0.0', $body['plugin_version'] );
+		// Os campos de sempre continuam indo.
+		self::assertSame( 'v3rlgpd', $body['product_slug'] );
+		self::assertSame( 'V3RL-AAAA', $body['license_key'] );
+		self::assertSame( 'https://cliente.example.com', $body['site_url'] );
+	}
+
+	/**
 	 * @return array{payload: array<string, mixed>, signature: string}
 	 */
 	private function activePayload( DateTimeImmutable $now ): array {

@@ -188,13 +188,37 @@ class AdminPage {
 	 */
 	private function renderStateTable( array $state ): void {
 		echo '<table class="widefat striped" style="max-width:600px">';
-		$this->renderRow( __( 'Chave', 'v3r-core' ), (string) $state['license_key_masked'] );
-		$this->renderRow( __( 'Status', 'v3r-core' ), (string) $state['status'] );
-		$this->renderRow( __( 'Expira em', 'v3r-core' ), null === $state['expires_at'] ? __( 'Sem expiração', 'v3r-core' ) : (string) $state['expires_at'] );
-		$this->renderRow( __( 'Ativações', 'v3r-core' ), $state['activations_used'] . ' / ' . ( null === $state['activations_max'] ? '∞' : (string) $state['activations_max'] ) );
-		$this->renderRow( __( 'Última verificação', 'v3r-core' ), null === $state['last_checked_at'] ? __( 'Nunca', 'v3r-core' ) : (string) $state['last_checked_at'] );
-		$this->renderRow( __( 'Recebe atualizações', 'v3r-core' ), $state['receives_updates'] ? __( 'Sim', 'v3r-core' ) : __( 'Não', 'v3r-core' ) );
+
+		foreach ( $this->stateRows( $state ) as $row ) {
+			$this->renderRow( $row[0], $row[1] );
+		}
+
 		echo '</table>';
+	}
+
+	/**
+	 * Linhas (rótulo, valor) da tabela de estado. Em ambiente de teste a linha
+	 * "Ativações" não existe: o contador ("0 / 3") parece ativação travada, e a
+	 * ativação de teste não consome licença (V3RCore-Code#54). Separado do
+	 * HTML para ser testável sem WordPress.
+	 *
+	 * @param array<string, mixed> $state Schema de LicenseStatePresenter::present().
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	public function stateRows( array $state ): array {
+		$rows   = array();
+		$rows[] = array( __( 'Chave', 'v3r-core' ), (string) $state['license_key_masked'] );
+		$rows[] = array( __( 'Status', 'v3r-core' ), (string) $state['status'] );
+		$rows[] = array( __( 'Expira em', 'v3r-core' ), null === $state['expires_at'] ? __( 'Sem expiração', 'v3r-core' ) : (string) $state['expires_at'] );
+
+		if ( array_key_exists( 'activations_used', $state ) ) {
+			$rows[] = array( __( 'Ativações', 'v3r-core' ), $state['activations_used'] . ' / ' . ( null === $state['activations_max'] ? '∞' : (string) $state['activations_max'] ) );
+		}
+
+		$rows[] = array( __( 'Última verificação', 'v3r-core' ), null === $state['last_checked_at'] ? __( 'Nunca', 'v3r-core' ) : (string) $state['last_checked_at'] );
+		$rows[] = array( __( 'Recebe atualizações', 'v3r-core' ), $state['receives_updates'] ? __( 'Sim', 'v3r-core' ) : __( 'Não', 'v3r-core' ) );
+
+		return $rows;
 	}
 
 	private function renderRow( string $label, string $value ): void {
