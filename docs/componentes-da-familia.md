@@ -183,6 +183,12 @@ empacotamento e verificação — está em `integracao-em-plugin.md`.
 consumidor alcança o que está publicado em tag, e é isso que faz o build de cada
 máquina produzir a mesma coisa.
 
+⚠️ **O pacote de tela se instala pelo `.tgz` do release, não por git** (a partir
+da v0.9.0, V3RFront-Code#3): `"@v3rtech/v3r-front": "https://github.com/V3RTECH-DF/V3RFront-Code/releases/download/vX.Y.Z/v3rtech-v3r-front-X.Y.Z.tgz"`
+com `allow-remote=root` no `.npmrc`. Por git, o npm recusa a troca de tag
+(`EALLOWGIT`) e, no npm 12, instala o pacote sem o `dist`. Procedimento e
+contorno para quem ainda está por git: README do pacote, "Instalação".
+
 ## Quando construir em vez de consumir
 
 Quando a capacidade **não está nesta página**. E, nesse caso, a pergunta

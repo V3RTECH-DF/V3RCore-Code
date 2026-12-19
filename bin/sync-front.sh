@@ -46,3 +46,31 @@ echo "${C_OK:-}✓${C_OFF:-} Pacote de front sincronizado → $FRONT_REPO"
 # Code/, só produziria pacote publicado que ninguém consegue instalar.
 # Quem confirma continua sendo o git-safe; nada é publicado em silêncio.
 git_safe_publish_tag "$FRONT_DIR" "Tag do pacote de front" || exit 1
+
+# Pacote pronto anexado à versão (V3RFront-Code#3). O npm recusa, por padrão,
+# instalar dependência de git (EALLOWGIT, inclusive na troca de tag) e, no npm
+# 12, não roda o build de instalação — o pacote baixado por git chega sem o
+# dist. O .tgz anexado ao release já traz o dist e instala por https com
+# `allow-remote=root`. Só roda quando o HEAD é exatamente uma tag de versão e o
+# release dela ainda não tem o .tgz: reenviar não duplica nada.
+TAG_ATUAL="$(git -C "$FRONT_DIR" describe --tags --exact-match HEAD 2>/dev/null || true)"
+if [[ "$TAG_ATUAL" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  VERSAO="${TAG_ATUAL#v}"
+  TGZ="v3rtech-v3r-front-$VERSAO.tgz"
+  if ! gh release view "$TAG_ATUAL" -R "$FRONT_REPO" --json assets --jq '.assets[].name' 2>/dev/null | grep -x "$TGZ" >/dev/null; then
+    [ -d "$FRONT_DIR/node_modules" ] || { echo "${C_ERR:-}✗ Sem node_modules em $FRONT_DIR: rode npm ci antes de anexar o pacote ao release.${C_OFF:-}" >&2; exit 1; }
+    DESTINO="$(mktemp -d)"
+    trap 'rm -rf "$DESTINO"' EXIT
+    ( cd "$FRONT_DIR" && npm run build >/dev/null && npm pack --ignore-scripts --pack-destination "$DESTINO" >/dev/null ) \
+      || { echo "${C_ERR:-}✗ Falhou o build ou o empacotamento do $TGZ.${C_OFF:-}" >&2; exit 1; }
+    tar tzf "$DESTINO/$TGZ" | grep -x 'package/dist/v3r-front.css' >/dev/null \
+      || { echo "${C_ERR:-}✗ $TGZ sem o dist: não anexado.${C_OFF:-}" >&2; exit 1; }
+    if gh release view "$TAG_ATUAL" -R "$FRONT_REPO" >/dev/null 2>&1; then
+      gh release upload "$TAG_ATUAL" "$DESTINO/$TGZ" -R "$FRONT_REPO" >/dev/null
+    else
+      gh release create "$TAG_ATUAL" "$DESTINO/$TGZ" -R "$FRONT_REPO" --verify-tag --title "$TAG_ATUAL" \
+        --notes "Instalar por https, sem git: \"@v3rtech/v3r-front\": \"https://github.com/$FRONT_REPO/releases/download/$TAG_ATUAL/$TGZ\" (com allow-remote=root no .npmrc). Novidades: CHANGELOG.md." >/dev/null
+    fi
+    echo "${C_OK:-}✓${C_OFF:-} $TGZ anexado ao release $TAG_ATUAL"
+  fi
+fi
