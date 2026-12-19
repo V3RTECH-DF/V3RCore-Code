@@ -496,6 +496,27 @@ fica vazio e sem uso; não há mais nenhuma referência a ele no
 `composer.json`). Não removido nesta sessão por não valer o risco de mexer
 em histórico de arquivo rastreado fora do escopo estrito da correção.
 
+### 6.1 Três armadilhas ao prefixar bibliotecas grandes (V3RProp, 18/12/2026 — V3RCore-Code#60)
+
+Vistas ao passar TCPDF, FPDI e Parsedown pelo Strauss no V3RProp (V3RProp#60).
+Valem para qualquer dependência que o plugin embuta ao lado da v3r-core.
+
+1. **Pacote com arquivos de dados precisa de `override_autoload`.** O Strauss
+   copia o que o autoload do pacote declara. Num pacote que só declara
+   `classmap` (caso do TCPDF), as fontes e o arquivo de configuração ficam para
+   trás, e o pacote sai sem eles: o PDF falha só em execução. Liste os
+   diretórios de dados em `extra.strauss.override_autoload` do plugin
+   hospedeiro, para que viajem junto.
+2. **Pacote grande pede `exclude_from_prefix` e mais memória.** Prefixar as
+   fontes do TCPDF esgota os 128 MB padrão e passa de 300 s. Exclua da
+   prefixação os diretórios de dados (`exclude_from_prefix`, por caminho) e
+   rode o Strauss com `php -d memory_limit=1G` (ou o necessário) no script
+   `strauss` do `composer.json`.
+3. **`composer audit` simples não enxerga o que o Strauss tirou de `vendor/`.**
+   Com `delete_vendor_packages`, o pacote some de `vendor/` e a auditoria
+   responde "No security vulnerability advisories found", sem ter olhado para
+   ele. Use `composer audit --locked`, que confere pelo `composer.lock`.
+
 ## 7. Trecho de bootstrap (assinatura real)
 
 > **O exemplo abaixo é defensivo por construção — não por zelo.** Sem os

@@ -37,7 +37,7 @@ final class AttemptLimiterTest extends TestCase {
 	 * WordPress real: grava qualquer coisa e devolve escalar como texto.
 	 */
 	public function testContadorGuardadoComoTextoContinuaContando(): void {
-		$interno = $this->store();
+		$interno     = $this->store();
 		$comoNoBanco = new class( $interno ) implements \V3R\Core\Licensing\Storage\KeyValueStoreInterface {
 			/** @var InMemoryKeyValueStore */
 			private $interno;
@@ -60,7 +60,7 @@ final class AttemptLimiterTest extends TestCase {
 				$this->interno->delete( $key );
 			}
 		};
-		$limiter = new AttemptLimiter( $comoNoBanco, 'v3r_test', 900, 3 );
+		$limiter     = new AttemptLimiter( $comoNoBanco, 'v3r_test', 900, 3 );
 
 		$this->assertTrue( $limiter->registerAttempt( 'a@example.org', '10.0.0.1' ) );
 		$this->assertTrue( $limiter->registerAttempt( 'a@example.org', '10.0.0.1' ) );

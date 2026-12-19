@@ -6,7 +6,7 @@
 >
 > A família possui duas casas irmãs conforme a plataforma do produto:
 > - **Plugins WordPress:** container `V3RCore` (`v3rtech/v3r-core` em `V3RCore/Code` + `@v3rtech/v3r-front` em `V3RCore/Front`);
-> - **Aplicações Web e Servidor Standalone (infra própria e transição Lovable):** container **`V3RLib`** (`/mnt/trabalho/Projetos/V3RTECH/V3RLib/Code`, repositório `V3RTECH-DF/V3RLib-Code`).
+> - **Aplicações Web e Servidor Standalone (infraestrutura própria):** container **`V3RLib`** (`/mnt/trabalho/Projetos/V3RTECH/V3RLib/Code`, repositório `V3RTECH-DF/V3RLib-Code`). Aplicação ainda mantida no Lovable não integra a V3RLib: a integração só acontece depois de migrar para a infraestrutura da casa, pelos pacotes do registro privado (decisão de 09/11/2026, V3RCore-Code#57).
 >
 > Atualizada em 25/11/2026.
 >
@@ -87,7 +87,7 @@ Para plugins WordPress que dependem de WooCommerce e WooCommerce Subscriptions, 
 
 ## Aplicações Web e Servidor Standalone — V3RLib
 
-Para aplicações web completas, PWAs e serviços de backend fora do WordPress (tanto em infraestrutura própria quanto em transição do Lovable), a casa unifica seus componentes canônicos no monorepo **`V3RLib`** (`/mnt/trabalho/Projetos/V3RTECH/V3RLib/Code`, repositório `V3RTECH-DF/V3RLib-Code`).
+Para aplicações web completas, PWAs e serviços de backend fora do WordPress (em infraestrutura própria; aplicação no Lovable só consome depois de migrar), a casa unifica seus componentes canônicos no monorepo **`V3RLib`** (`/mnt/trabalho/Projetos/V3RTECH/V3RLib/Code`, repositório `V3RTECH-DF/V3RLib-Code`).
 
 A biblioteca foi instituída na issue `V3RTECH-DF/v3r-ia-Code#18` (`feat(arquitetura): varredura multi-projeto e biblioteca canonica de componentes reutilizaveis de aplicacoes`) a partir da varredura comparativa dos produtos maduros da casa (`MiwLab`, `RIT360 Financeiro`, `SocialReport`, `V3RCondo` e `V3RCore`), extraindo implementações provadas para eliminar redundâncias e telas soltas sem navegação comum.
 
@@ -102,7 +102,6 @@ A biblioteca foi instituída na issue `V3RTECH-DF/v3r-ia-Code#18` (`feat(arquite
 | **`@v3rtech-df/servidor`** | Utilitários de backend Node.js / Edge / PostgreSQL (guarda de sessão, isolamento RLS, bootstrap de 1º acesso com 2FA TOTP e conector de feedback direto com GitHub) e a governança: cópias cifradas `.enc` sem chave no servidor com ensaio de restauração, aceite de termos (5 anos) e retenção/expurgo LGPD (as telas correspondentes ficam no `@v3rtech-df/ui`) | Dependência npm versionada |
 | **`@v3rtech-df/ia`** | Orquestrador agnóstico de provedores de IA (OpenAI, Anthropic, Gemini, Groq), chaves cifradas, cota da casa vs. BYOK do cliente, teste de latência ao vivo e fallback em cascata | Dependência npm versionada |
 | **`@v3rtech-df/mensagens`** | Construtor e disparador multi-canal (E-mail HTML responsivo e Telegram) com identidade dinâmica da organização ativa e fallback para a marca do app | Dependência npm versionada |
-| **`.v3rlib-lock.json`** | Sincronizador transitório de integridade para aplicações mantidas temporariamente no Lovable: mapeia e trava cópias somente-leitura com hash SHA-256 | Arquivo na raiz do código (`Code/.v3rlib-lock.json`), validado deterministicamente no rito |
 
 ### Os 12 blocos canônicos
 
