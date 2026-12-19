@@ -380,6 +380,12 @@ tabela sem ler as opções. A biblioteca não mudou: o construtor público já
 permitia. Uma fonte de chave mais forte que dispense editar o `wp-config.php`
 (por exemplo, arquivo PHP gerado fora do banco e fora da pasta pública) fica
 como candidata na #62, para quando um segundo produto precisar.
+Em 19/12/2026 o Bruno recusou essa alternativa do arquivo. **Motivo:**
+vários plugins de segurança conferem os arquivos do WordPress contra os
+oficiais, e um arquivo extra dispara aviso de segurança no painel do cliente
+ou é removido automaticamente. Se o arquivo for removido, a senha do
+certificado não abre mais. Por isso, não proponha fonte de chave que
+dependa de gravar arquivo persistente na instalação do WordPress.
 
 ### ADR-016 — Papéis orientados a dados: promovidos porque convergiram sozinhos, não porque dois consumidores pediram o mesmo (V3RCore-Code#39, v0.20.0)
 
