@@ -28,11 +28,17 @@ final class SigningModeResolver {
 	 * @param bool                   $hasCertificateFile Há arquivo de certificado cadastrado e legível.
 	 * @param DateTimeImmutable|null $expiresAt          Validade conhecida do certificado, ou null se desconhecida.
 	 * @param DateTimeImmutable      $now                Instante de referência para comparar a validade.
+	 * @param bool                   $reimportFailed     O PDF não pôde ser reimportado para receber a assinatura
+	 *                                                   (V3RCore-Code#61). Só pesa quando o certificado estava bom.
+	 * @param bool                   $signingFailed      A assinatura em si falhou (idem). Perde para `$reimportFailed`:
+	 *                                                   se o reimport falhou, a assinatura nem foi tentada.
 	 */
 	public static function decide(
 		bool $hasCertificateFile,
 		?DateTimeImmutable $expiresAt,
-		DateTimeImmutable $now
+		DateTimeImmutable $now,
+		bool $reimportFailed = false,
+		bool $signingFailed = false
 	): SigningModeDecision {
 		if ( ! $hasCertificateFile ) {
 			return new SigningModeDecision( SigningMode::REGISTRO_ELETRONICO, SigningModeReason::SEM_CERTIFICADO );
@@ -44,6 +50,18 @@ final class SigningModeResolver {
 
 		if ( $expiresAt <= $now ) {
 			return new SigningModeDecision( SigningMode::REGISTRO_ELETRONICO, SigningModeReason::CERTIFICADO_VENCIDO );
+		}
+
+		// Só chega aqui com certificado bom: falha de reimport/assinatura é um
+		// fato posterior e só explica a degradação quando o certificado era
+		// utilizável — com certificado ruim a assinatura nem foi tentada, e
+		// o motivo continua sendo o do certificado.
+		if ( $reimportFailed ) {
+			return new SigningModeDecision( SigningMode::REGISTRO_ELETRONICO, SigningModeReason::FALHA_AO_REIMPORTAR );
+		}
+
+		if ( $signingFailed ) {
+			return new SigningModeDecision( SigningMode::REGISTRO_ELETRONICO, SigningModeReason::FALHA_AO_ASSINAR );
 		}
 
 		return new SigningModeDecision( SigningMode::CERTIFICADO_DIGITAL, SigningModeReason::CERTIFICADO_VALIDO );

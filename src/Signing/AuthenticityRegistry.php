@@ -68,17 +68,20 @@ final class AuthenticityRegistry {
 	 * ele devolve o terceiro estado (`AuthenticityVerification::awaitingSeal()`)
 	 * até `seal()` gravar o resumo do arquivo já pronto.
 	 *
-	 * @param string $mode Um dos valores de SigningMode.
+	 * @param string      $mode            Um dos valores de SigningMode.
+	 * @param string|null $sourceReference Identificador OPACO do documento de origem (ex.: "proposta:4821"),
+	 *                                     até 255 caracteres. A biblioteca só o guarda (V3RCore-Code#61).
+	 * @param string|null $reasonDetail    Detalhe do motivo do modo, em texto do plugin, até 500 caracteres.
 	 *
-	 * @throws \InvalidArgumentException Modo desconhecido.
+	 * @throws \InvalidArgumentException Modo desconhecido; referência ou detalhe acima do limite.
 	 */
-	public function issue( string $mode ): AuthenticityRecord {
+	public function issue( string $mode, ?string $sourceReference = null, ?string $reasonDetail = null ): AuthenticityRecord {
 		if ( ! SigningMode::isValid( $mode ) ) {
 			throw new \InvalidArgumentException( "AuthenticityRegistry::issue: modo desconhecido '{$mode}'." );
 		}
 
 		$code   = $this->generateUnusedCode();
-		$record = new AuthenticityRecord( $code->value(), $mode, new DateTimeImmutable() );
+		$record = new AuthenticityRecord( $code->value(), $mode, new DateTimeImmutable(), null, $sourceReference, $reasonDetail );
 
 		$this->store->set( $this->storageKey( $code->value() ), $record->toArray() );
 
@@ -149,6 +152,60 @@ final class AuthenticityRegistry {
 		$this->store->set( $this->storageKey( $record->code() ), $sealed->toArray() );
 
 		return $sealed;
+	}
+
+	/**
+	 * Troca o modo de um código JÁ EMITIDO, mantendo o MESMO código
+	 * (V3RCore-Code#61). Caso de uso: o PDF foi impresso como "certificado"
+	 * (o código já está no papel) e a assinatura falhou depois; o plugin
+	 * entrega o documento sem certificado e declara a verdade aqui, em vez
+	 * de refazer o PDF com um código novo e deixar o primeiro órfão
+	 * ("não encontrado").
+	 *
+	 * A conferência passa a responder o modo NOVO; o código continua
+	 * encontrado. Cada troca fica no histórico (de, para, quando, motivo,
+	 * detalhe) para painel/API — nunca para a rota pública. Pode ser chamada
+	 * antes ou depois de `seal()`; o resumo do arquivo não muda.
+	 *
+	 * Trocar para o modo em que o registro já está não faz nada (idempotente,
+	 * sem entrada de histórico).
+	 *
+	 * @param string                 $code    Código já emitido por issue().
+	 * @param string                 $newMode Um dos valores de SigningMode.
+	 * @param string                 $reason  Um dos valores de SigningModeReason (ex.: FALHA_AO_ASSINAR).
+	 * @param string|null            $detail  Detalhe do plugin (até 500 caracteres); vira o detalhe corrente.
+	 * @param DateTimeImmutable|null $at      Instante da troca. Default: agora.
+	 *
+	 * @throws AuthenticitySealingException Código inexistente (nada é gravado).
+	 * @throws \InvalidArgumentException    Modo ou motivo desconhecido; detalhe acima do limite.
+	 */
+	public function changeMode( string $code, string $newMode, string $reason, ?string $detail = null, ?DateTimeImmutable $at = null ): AuthenticityRecord {
+		if ( ! SigningMode::isValid( $newMode ) ) {
+			throw new \InvalidArgumentException( "AuthenticityRegistry::changeMode: modo desconhecido '{$newMode}'." );
+		}
+
+		if ( ! SigningModeReason::isValid( $reason ) ) {
+			throw new \InvalidArgumentException( "AuthenticityRegistry::changeMode: motivo desconhecido '{$reason}'." );
+		}
+
+		$record = $this->find( $code );
+
+		if ( null === $record ) {
+			throw new AuthenticitySealingException(
+				AuthenticitySealingException::CODIGO_INEXISTENTE,
+				"AuthenticityRegistry::changeMode: código inexistente '{$code}'."
+			);
+		}
+
+		if ( $record->mode() === $newMode ) {
+			return $record;
+		}
+
+		$changed = $record->withModeChange( $newMode, $reason, $detail, $at ?? new DateTimeImmutable() );
+
+		$this->store->set( $this->storageKey( $record->code() ), $changed->toArray() );
+
+		return $changed;
 	}
 
 	/**
