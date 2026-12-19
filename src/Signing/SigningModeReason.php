@@ -32,6 +32,23 @@ final class SigningModeReason {
 	public const CERTIFICADO_VENCIDO = 'certificado_vencido';
 
 	/**
+	 * O certificado estava bom, mas a ASSINATURA falhou na hora de aplicá-lo
+	 * ao documento (ex.: o assinador lançou `SigningException`). Distinto de
+	 * SEM_VALIDADE_CONHECIDA, que quer dizer "não deu para confirmar o
+	 * certificado": aqui o certificado foi confirmado e o problema veio
+	 * depois (V3RCore-Code#61). O detalhe fino da falha é do plugin e vai
+	 * em `AuthenticityRecord::reasonDetail()`.
+	 */
+	public const FALHA_AO_ASSINAR = 'falha_ao_assinar';
+
+	/**
+	 * O certificado estava bom, mas o PDF não pôde ser REIMPORTADO para
+	 * receber a assinatura (ex.: arquivo que o leitor de PDF do assinador
+	 * não abre) — a assinatura nem chegou a ser tentada (V3RCore-Code#61).
+	 */
+	public const FALHA_AO_REIMPORTAR = 'falha_ao_reimportar';
+
+	/**
 	 * Há arquivo de certificado com validade conhecida e futura — o único
 	 * motivo que leva ao modo SigningMode::CERTIFICADO_DIGITAL.
 	 */
@@ -45,6 +62,8 @@ final class SigningModeReason {
 			self::SEM_CERTIFICADO,
 			self::SEM_VALIDADE_CONHECIDA,
 			self::CERTIFICADO_VENCIDO,
+			self::FALHA_AO_ASSINAR,
+			self::FALHA_AO_REIMPORTAR,
 			self::CERTIFICADO_VALIDO,
 		);
 	}

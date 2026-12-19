@@ -13,7 +13,10 @@ namespace V3R\Core\Signing;
  * 1. Local NÃO servido pela web: por padrão sys_get_temp_dir(), nunca uma
  *    pasta dentro do webroot (uploads, etc.) — quem instancia pode passar
  *    outro diretório, mas a responsabilidade de garantir que ele também
- *    não é servido é de quem escolhe.
+ *    não é servido é de quem escolhe. Quando o tmp do sistema falha (já
+ *    falhou em hospedagem com restrição de caminho, V3RProp#62), `write()`
+ *    aceita uma pasta de RESERVA privada, criada e protegida contra
+ *    listagem e acesso web, e uma lista de pastas proibidas (V3RCore-Code#61).
  * 2. Permissão restrita: chmod 0600 logo após escrever.
  * 3. Nome imprevisível: sufixo de random_bytes(), não sequencial nem
  *    derivado de nada público (nunca o nome do documento, por exemplo).
@@ -49,37 +52,217 @@ final class EphemeralSecretFile {
 	 * Escreve $contents num arquivo novo, imprevisível, com permissão
 	 * restrita, e agenda a remoção garantida.
 	 *
-	 * @param string      $contents  O material sensível (bytes do certificado, chave, etc.).
-	 * @param string|null $directory Diretório de destino. Default: sys_get_temp_dir().
+	 * Camadas, nesta ordem (V3RCore-Code#61, replicando a classe
+	 * V3RProp_Secret_Temp, V3RProp#62 — o tmp do sistema já falhou em
+	 * hospedagem com restrição de caminho):
 	 *
-	 * @throws \RuntimeException Falha ao escrever o arquivo.
+	 * 1. `$directory`, ou o temporário do sistema (nunca servido pela web);
+	 * 2. `$fallbackDirectory`, pasta PRIVADA do plugin, só usada se a camada 1
+	 *    não funcionar. É criada se preciso e protegida contra listagem e
+	 *    acesso web (`.htaccess` negando tudo + `index.php` vazio, sem
+	 *    sobrescrever o que já existir). Informe uma pasta própria do plugin
+	 *    (ex.: dentro de uploads) — nunca uma pasta compartilhada.
+	 *
+	 * Cada camada só é aceita se a escrita e a releitura devolverem
+	 * exatamente o conteúdo; a que falhar é descartada e a próxima é tentada.
+	 * Sem nenhuma camada funcional, lança exceção — nunca grava em lugar
+	 * proibido nem com nome previsível.
+	 *
+	 * @param string      $contents             O material sensível (bytes do certificado, chave, etc.).
+	 * @param string|null $directory            Diretório da camada 1. Default: sys_get_temp_dir().
+	 * @param string|null $fallbackDirectory    Pasta privada da camada 2 (opcional; sem ela só há a camada 1).
+	 * @param string[]    $forbiddenDirectories Pastas (públicas) onde NUNCA gravar, nem por caminho equivalente
+	 *                                          (link simbólico); camada que cair dentro de uma delas é ignorada.
+	 * @param string|null $publicBaseDirectory  Base servida pela web (ex.: uploads). O temporário do sistema
+	 *                                          DEFAULT é ignorado se estiver dentro dela; um `$directory`
+	 *                                          explícito é responsabilidade de quem o escolhe.
+	 *
+	 * @throws \RuntimeException Nenhuma camada conseguiu gravar o arquivo.
 	 */
-	public static function write( string $contents, ?string $directory = null ): self {
-		$directory = rtrim( $directory ?? sys_get_temp_dir(), '/\\' );
-		$path      = $directory . DIRECTORY_SEPARATOR . self::PREFIX . bin2hex( random_bytes( 16 ) ) . '.tmp';
+	public static function write(
+		string $contents,
+		?string $directory = null,
+		?string $fallbackDirectory = null,
+		array $forbiddenDirectories = array(),
+		?string $publicBaseDirectory = null
+	): self {
+		$candidates = self::candidates( $directory, $fallbackDirectory, $publicBaseDirectory, null );
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- classe roda também fora do WordPress (ver docblock); sem WP_Filesystem garantido disponível.
-		$written = file_put_contents( $path, $contents, LOCK_EX );
+		foreach ( $candidates as $candidate ) {
+			$dir = $candidate['dir'];
 
-		if ( false === $written ) {
-			throw new \RuntimeException( "EphemeralSecretFile: falha ao escrever '{$path}'." );
+			foreach ( $forbiddenDirectories as $forbidden ) {
+				if ( self::isInside( $dir, $forbidden ) ) {
+					continue 2;
+				}
+			}
+
+			// Só a pasta de reserva recebe a proteção; o temporário do
+			// sistema não é tocado além do arquivo.
+			if ( $candidate['fallback'] && ! self::protectDirectory( $dir ) ) {
+				continue;
+			}
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- classe roda fora do WordPress.
+			if ( ! is_dir( $dir ) || ! is_writable( $dir ) ) {
+				continue;
+			}
+
+			try {
+				$name = self::PREFIX . bin2hex( random_bytes( 16 ) );
+			} catch ( \Exception $e ) {
+				// Sem fonte de aleatoriedade, nome previsível é pior que falhar.
+				throw new \RuntimeException( 'EphemeralSecretFile: sem fonte de aleatoriedade para o nome do arquivo.', 0, $e );
+			}
+
+			$path = $dir . DIRECTORY_SEPARATOR . $name . '.tmp';
+
+			// umask restritivo: o arquivo nasce 0600, sem janela com permissão maior.
+			$oldUmask = umask( 0077 );
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- classe roda também fora do WordPress; 'x' falha em vez de abrir arquivo existente/link plantado.
+			$handle = @fopen( $path, 'xb' );
+			umask( $oldUmask );
+
+			if ( false === $handle ) {
+				continue;
+			}
+
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- idem.
+			$written = @fwrite( $handle, $contents );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- idem.
+			fclose( $handle );
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- idem.
+			@chmod( $path, 0600 );
+
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- releitura: só aceita a camada se devolver exatamente o conteúdo.
+			if ( strlen( $contents ) !== $written || @file_get_contents( $path ) !== $contents ) {
+				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink -- idem.
+				@unlink( $path );
+				continue;
+			}
+
+			$instance = new self( $path );
+
+			// Cobre exceção não tratada, erro fatal do PHP e exit() no meio do
+			// processamento — tudo que ainda passa pelo ciclo normal de
+			// shutdown do PHP. NÃO cobre kill -9/OOM killer (ver sweepOrphans()).
+			register_shutdown_function(
+				static function () use ( $instance ): void {
+					$instance->dispose();
+				}
+			);
+
+			return $instance;
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- idem acima.
-		chmod( $path, 0600 );
+		throw new \RuntimeException( 'EphemeralSecretFile: nenhum diretório seguro aceitou o arquivo (temporário do sistema e pasta de reserva indisponíveis ou proibidos).' );
+	}
 
-		$instance = new self( $path );
-
-		// Cobre exceção não tratada, erro fatal do PHP e exit() no meio do
-		// processamento — tudo que ainda passa pelo ciclo normal de
-		// shutdown do PHP. NÃO cobre kill -9/OOM killer (ver sweepOrphans()).
-		register_shutdown_function(
-			static function () use ( $instance ): void {
-				$instance->dispose();
-			}
+	/**
+	 * Diretórios candidatos, na ordem das camadas (a mesma regra que
+	 * `write()` aplica). Exposto para teste e diagnóstico.
+	 *
+	 * @param string|null $directory           Diretório da camada 1 (null = temporário do sistema).
+	 * @param string|null $fallbackDirectory   Pasta privada da camada 2.
+	 * @param string|null $publicBaseDirectory Base servida pela web (exclui o temporário default se estiver dentro).
+	 * @param string|null $systemTmp           Temporário do sistema (injetável em teste). Default: sys_get_temp_dir().
+	 * @return string[]
+	 */
+	public static function candidateDirectories(
+		?string $directory,
+		?string $fallbackDirectory,
+		?string $publicBaseDirectory,
+		?string $systemTmp = null
+	): array {
+		return array_map(
+			static function ( array $candidate ): string {
+				return $candidate['dir'];
+			},
+			self::candidates( $directory, $fallbackDirectory, $publicBaseDirectory, $systemTmp )
 		);
+	}
 
-		return $instance;
+	/**
+	 * @return array<int, array{dir: string, fallback: bool}>
+	 */
+	private static function candidates( ?string $directory, ?string $fallbackDirectory, ?string $publicBaseDirectory, ?string $systemTmp ): array {
+		$candidates = array();
+		$primary    = $directory ?? ( $systemTmp ?? sys_get_temp_dir() );
+		$primary    = rtrim( $primary, '/\\' );
+
+		// O temporário do sistema só entra se não estiver dentro da área servida pela web.
+		$inPublicArea = null === $directory && null !== $publicBaseDirectory && '' !== $publicBaseDirectory
+			&& self::isInside( $primary, $publicBaseDirectory );
+
+		if ( '' !== $primary && ! $inPublicArea ) {
+			$candidates[] = array(
+				'dir'      => $primary,
+				'fallback' => false,
+			);
+		}
+
+		if ( null !== $fallbackDirectory && '' !== rtrim( $fallbackDirectory, '/\\' ) ) {
+			$candidates[] = array(
+				'dir'      => rtrim( $fallbackDirectory, '/\\' ),
+				'fallback' => true,
+			);
+		}
+
+		return $candidates;
+	}
+
+	/**
+	 * Protege a pasta de reserva contra listagem e acesso web: `.htaccess`
+	 * negando tudo + `index.php` vazio — o mesmo par de arquivos da pasta do
+	 * certificado no V3RProp. Idempotente; nunca sobrescreve o que já existe.
+	 */
+	private static function protectDirectory( string $dir ): bool {
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- classe roda fora do WordPress.
+		if ( ! is_dir( $dir ) && ! @mkdir( $dir, 0755, true ) && ! is_dir( $dir ) ) {
+			return false;
+		}
+
+		if ( ! file_exists( $dir . '/.htaccess' ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- idem.
+			file_put_contents( $dir . '/.htaccess', "Deny from all\n" );
+		}
+
+		if ( ! file_exists( $dir . '/index.php' ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- idem.
+			file_put_contents( $dir . '/index.php', "<?php // Silence is golden\n" );
+		}
+
+		return true;
+	}
+
+	/**
+	 * O caminho está dentro (ou é) a pasta $dir? Compara a forma textual e a
+	 * resolvida (links simbólicos), para não escapar por um caminho
+	 * "equivalente"; "/a/cache-outro" não está dentro de "/a/cache".
+	 */
+	private static function isInside( string $path, string $dir ): bool {
+		$formsPath = array( rtrim( $path, '/\\' ) );
+		$formsDir  = array( rtrim( $dir, '/\\' ) );
+		$realPath  = realpath( $path );
+		$realDir   = realpath( $dir );
+
+		if ( false !== $realPath ) {
+			$formsPath[] = rtrim( $realPath, '/\\' );
+		}
+
+		if ( false !== $realDir ) {
+			$formsDir[] = rtrim( $realDir, '/\\' );
+		}
+
+		foreach ( $formsPath as $p ) {
+			foreach ( $formsDir as $d ) {
+				if ( '' !== $d && ( $p === $d || 0 === strpos( $p . '/', $d . '/' ) ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	public function path(): string {
@@ -137,7 +320,7 @@ final class EphemeralSecretFile {
 		$now     = time();
 
 		foreach ( $candidates as $file ) {
-			$mtime = is_file( $file ) ? filemtime( $file ) : false;
+			$mtime = is_file( $file ) && ! is_link( $file ) ? filemtime( $file ) : false;
 
 			if ( false !== $mtime && ( $now - $mtime ) >= $maxAgeSeconds ) {
 				// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.unlink_unlink -- classe roda fora do WordPress; varredura best-effort, arquivo pode já ter sumido entre o glob() e aqui.

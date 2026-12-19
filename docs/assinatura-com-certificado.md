@@ -64,6 +64,30 @@ $decision->reason();      // SigningModeReason::*
 $decision->isDegraded();  // true quando caiu em REGISTRO_ELETRONICO
 ```
 
+Dois fatos opcionais, posteriores à validade do certificado
+(`V3RCore-Code#61`), cobrem o caso de o certificado estar bom e a assinatura
+falhar depois:
+
+```php
+$decision = SigningModeResolver::decide(
+    hasCertificateFile: true,
+    expiresAt: $expiresAt,
+    now: new DateTimeImmutable(),
+    reimportFailed: $falhouAoReimportar, // o PDF não pôde ser reimportado para receber a assinatura
+    signingFailed: $falhouAoAssinar,     // a assinatura em si falhou
+);
+// -> REGISTRO_ELETRONICO com SigningModeReason::FALHA_AO_REIMPORTAR / FALHA_AO_ASSINAR
+```
+
+Precedência: **o motivo do certificado vence.** Sem arquivo, sem validade ou
+vencido, a assinatura nem foi tentada, então o motivo continua sendo
+`SEM_CERTIFICADO`/`SEM_VALIDADE_CONHECIDA`/`CERTIFICADO_VENCIDO`, mesmo que os
+dois fatos venham verdadeiros. Só com certificado utilizável as falhas pesam, e
+`FALHA_AO_REIMPORTAR` vem antes de `FALHA_AO_ASSINAR` (se o reimport falhou, a
+assinatura não chegou a acontecer). O detalhe fino da falha (a mensagem do
+motor de PDF, por exemplo) não é motivo da biblioteca: vai em
+`reasonDetail`, §3.3.
+
 **Degradação é sempre conservadora, nunca o contrário.** O único caminho até
 `CERTIFICADO_DIGITAL` é "há arquivo de certificado E há validade conhecida E
 ela é futura" — as três condições, nunca menos. Qualquer incerteza (sem
@@ -105,6 +129,51 @@ $file = EphemeralSecretFile::write( $bytesDoCertificado );
 // ... entrega $file->path() ao assinador ...
 $file->dispose(); // opcional — a shutdown function já garante a remoção
 ```
+
+**Diretório de reserva em camadas** (`#61`, replicando `V3RProp_Secret_Temp`,
+V3RProp#62): o tmp do sistema já falhou em hospedagem com restrição de
+caminho. Informe uma pasta **privada do plugin** como reserva e as pastas
+públicas onde nunca gravar:
+
+```php
+$uploads = wp_upload_dir()['basedir'];
+
+$file = EphemeralSecretFile::write(
+    $bytesDoCertificado,
+    null,                                   // camada 1: tmp do sistema
+    $uploads . '/meuplugin_private_tmp',    // camada 2: reserva privada
+    array( $uploads . '/meuplugin_cache' ), // NUNCA gravar aqui (pública)
+    $uploads                                // base servida pela web
+);
+```
+
+Ordem e proteções:
+
+1. **Camada 1** — `$directory` ou o tmp do sistema. O tmp **default** é
+   descartado se estiver dentro de `$publicBaseDirectory` (área servida pela
+   web); um `$directory` explícito é responsabilidade de quem o escolhe.
+2. **Camada 2** — `$fallbackDirectory`, só se a 1 não funcionar. É criada
+   (0755) e protegida contra listagem e acesso web: `.htaccess` com
+   `Deny from all` + `index.php` vazio, sem sobrescrever o que já existir.
+3. **Em qualquer camada:** o arquivo nasce com `umask(0077)` e `fopen('xb')`
+   (nunca abre arquivo ou link preexistente), nome com 128 bits aleatórios,
+   `chmod 0600`, e só é aceito se a releitura devolver **exatamente** o
+   conteúdo; senão é apagado e a próxima camada é tentada.
+4. **Pasta proibida** (`$forbiddenDirectories`): camada que caia dentro de uma
+   delas — inclusive por link simbólico ou caminho equivalente — é ignorada
+   sem escrever. `/a/cache-outro` não está dentro de `/a/cache`.
+5. **Sem camada utilizável** lança `RuntimeException`; nunca grava em pasta
+   proibida nem com nome previsível. Sem fonte de aleatoriedade, também falha.
+6. **Limpeza garantida** em qualquer camada: `dispose()`, shutdown function e
+   destructor, como antes. Rode `sweepOrphans()` **também sobre a pasta de
+   reserva** (ela não é limpa pelo tmp do sistema); a varredura só apaga o
+   prefixo da classe, nunca `.htaccess`/`index.php`, e ignora links
+   simbólicos.
+
+Sem os parâmetros novos, `write()` se comporta como sempre (e, como antes,
+lança se o diretório falhar). Nota: `Deny from all` é a sintaxe do Apache 2.2
+(vale em 2.4 só com `mod_access_compat`); foi mantida idêntica à do V3RProp, e
+a proteção que não depende disso é o tmp do sistema ser a camada 1.
 
 O contrato que o assinador de cada plugin implementa:
 
@@ -153,6 +222,82 @@ $verificacao->wasFound();      // o código existe?
 $verificacao->isAwaitingSeal(); // emitido, ainda não selado
 $verificacao->wasTampered();    // selado, e o arquivo não bate
 ```
+
+#### Referência do documento e detalhe do motivo (`#61`)
+
+`issue()` aceita, além do modo, a **referência do documento de origem** —
+identificador opaco do plugin, como `"proposta:4821"`, até 255 caracteres; a
+biblioteca não o interpreta — e o **detalhe do motivo**, até 500 caracteres:
+
+```php
+$record = $registry->issue( $modo, 'proposta:4821', 'certificado_vencido' );
+$record->sourceReference(); // 'proposta:4821'
+$record->reasonDetail();    // 'certificado_vencido'
+```
+
+Registros gravados antes desta versão continuam sendo lidos: os dois campos
+(e o histórico, abaixo) são opcionais no formato persistido e vêm `null`/vazio.
+
+#### Trocar o modo de um código já emitido (`#61`)
+
+Quando a assinatura falha **depois** de o PDF ter sido impresso como
+"certificado", o código já está no papel. Decisão: o **mesmo código** é
+mantido e o modo muda para "sem certificado" — não se refaz o PDF com código
+novo, que deixaria o primeiro órfão e respondendo "não encontrado".
+
+```php
+$registry->changeMode(
+    $codigo,
+    SigningMode::REGISTRO_ELETRONICO,
+    SigningModeReason::FALHA_AO_ASSINAR,
+    $mensagemDoMotor // detalhe do plugin, opcional
+);
+```
+
+- A conferência passa a responder o modo **atual** (a verdade); o código
+  continua **encontrado**.
+- Cada troca fica em `modeHistory()`: `from`, `to`, `at` (ATOM), `reason`
+  (`SigningModeReason`) e `detail`, da mais antiga à mais recente. O
+  `reasonDetail()` corrente passa a ser o da última troca.
+- Pode ser chamado antes ou depois de `seal()`; o resumo do arquivo não muda.
+- Trocar para o modo em que o registro já está não faz nada e não grava
+  histórico (idempotente).
+- Código inexistente lança `AuthenticitySealingException` (`CODIGO_INEXISTENTE`)
+  sem gravar nada; modo ou motivo fora do vocabulário lançam
+  `InvalidArgumentException` sem alterar o registro.
+- Não há trava contra reverter (REGISTRO para CERTIFICADO); o histórico é o que
+  registra a mudança. Duas chamadas concorrentes sobre o mesmo código seguem a
+  regra do armazenamento (leitura e gravação), como `seal()`.
+
+**Exposição.** A rota **pública** deve mostrar só o que `toPublicArray()`
+devolve — `code`, `mode` (o atual), `emitted_at`, `sealed` — e nunca a
+referência do documento, o detalhe do motivo nem o histórico, que podem trazer
+mensagem de erro interna e identificadores do plugin. `sourceReference()`,
+`reasonDetail()` e `modeHistory()` são para painel/API **autenticados**, com a
+permissão que o plugin já exige para ver o documento.
+
+#### Conferir pelo arquivo (`verifyFile`) — o que se compara
+
+`verifyFile( $codigo, $caminhoDoArquivo )` compara o **sha256 do arquivo
+apresentado** com o `fileHash()` que `seal()` gravou — o resumo do arquivo
+*tal como foi entregue*, depois da assinatura. Nada mais: não olha o modo, a
+referência nem o conteúdo interno do PDF. Resultados:
+
+| Situação | `wasFound()` | `fileMatches()` | `wasTampered()` |
+|---|---|---|---|
+| Código nunca emitido (com ou sem arquivo) | não | `null` | não |
+| Emitido e ainda não selado | sim | `null` (`isAwaitingSeal()`) | não |
+| Selado, mesmo arquivo | sim | sim | não |
+| Selado, arquivo diferente (um byte que seja, ou o arquivo de outro documento) | sim | não | **sim** |
+| Selado, arquivo ausente/ilegível no ponto de conferência | sim | não | sim |
+
+Consequências a saber: (1) só o arquivo **byte a byte idêntico** ao selado
+confere — reabrir e regravar o PDF (inclusive assinar de novo) muda o resumo;
+(2) a troca de modo **não** invalida o arquivo selado; (3) o código
+desconhecido responde igual com e sem arquivo (`notFound()` nem olha o
+arquivo), então a rota não vira oráculo (§4.2); (4) arquivo ilegível conta
+como não conferido (`wasTampered()` verdadeiro) — o plugin deve tratar upload
+vazio/ausente antes de chamar, para não acusar adulteração por erro de envio.
 
 A conferência é sempre **consulta** ao que `seal()` gravou — nunca recálculo
 a partir de campo do documento. É essa propriedade, não o alfabeto do
@@ -270,6 +415,13 @@ recebeu o documento —, duas guardas são do consumidor, não da biblioteca:
 2. **O arquivo apresentado é lido para calcular o resumo e nada mais** — não
    é gravado, não é servido de volta, não vira anexo. A biblioteca só lê;
    quem recebe o upload é que decide o resto.
+
+### 4.3 A ordem correta é a da §4 — e como ficou a §7.4 da integração
+
+`docs/integracao-em-plugin.md` §7.4 dizia, no passo 3, para emitir o código
+"logo após gerar o arquivo final" — o contrário desta seção (emitir, imprimir,
+selar). Foi corrigida (`#61`): vale a ordem da §4. Se a assinatura falhar
+depois de impresso o código, veja `changeMode()` na §3.3.
 
 ## 5. Decisões de comportamento
 
