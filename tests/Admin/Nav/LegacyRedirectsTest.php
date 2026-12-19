@@ -362,9 +362,21 @@ final class LegacyRedirectsTest extends TestCase {
 	 * em `admin_page_access_denied`.
 	 */
 	private function fireAccessDenied(): void {
-		foreach ( $GLOBALS['v3r_core_test_actions']['admin_page_access_denied'] ?? array() as $callback ) {
+		foreach ( $this->hooked()['admin_page_access_denied'] ?? array() as $callback ) {
 			$callback();
 		}
+	}
+
+	/**
+	 * Ganchos prendidos via `add_action()` (stub de tests/Support/PucFunctionStubs.php).
+	 *
+	 * @return array<string, array<int, callable>>
+	 */
+	private function hooked(): array {
+		/** @var array<string, array<int, callable>> $actions */
+		$actions = $GLOBALS['v3r_core_test_actions'];
+
+		return $actions;
 	}
 
 	public function test_register_prende_maybeRedirect_ao_gancho_de_acesso_negado_e_ao_admin_init(): void {
@@ -372,11 +384,13 @@ final class LegacyRedirectsTest extends TestCase {
 
 		( new LegacyRedirects( 'v3rlgpd', array( 'v3rlgpd-ripd' => '/ripd' ) ) )->register();
 
-		self::assertCount( 1, $GLOBALS['v3r_core_test_actions']['admin_page_access_denied'] ?? array() );
+		$actions = $this->hooked();
+
+		self::assertCount( 1, $actions['admin_page_access_denied'] ?? array() );
 		// Controle negativo: o gancho antigo continua (administrador e
 		// slug sem tela passam por ele).
-		self::assertCount( 1, $GLOBALS['v3r_core_test_actions']['admin_init'] ?? array() );
-		self::assertCount( 1, $GLOBALS['v3r_core_test_actions']['admin_menu'] ?? array() );
+		self::assertCount( 1, $actions['admin_init'] ?? array() );
+		self::assertCount( 1, $actions['admin_menu'] ?? array() );
 	}
 
 	public function test_acesso_negado_em_endereco_antigo_do_mapa_redireciona_e_encerra_antes_do_403(): void {

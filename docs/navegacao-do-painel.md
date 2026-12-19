@@ -81,6 +81,42 @@ plugin escolher) são strings livres do produto — a biblioteca não sabe o que
 **Tela que não declara nenhuma superfície existe em todas** — é o padrão, e
 nada do que já foi declarado antes desta opção existir muda de comportamento.
 
+### ⚠️ Todo slug de tela começa com o slug do produto (`#38`)
+
+O slug da tela vira o endereço da página no painel (`admin.php?page=<slug>`),
+e esse espaço de nomes é **global do WordPress**, compartilhado com todos os
+plugins instalados — nossos e de terceiros. Um plugin que declare `painel`,
+`dashboard` ou `configuracoes` colide com qualquer outro que use o mesmo nome,
+e quem perde **some sem erro**: a página do outro responde no lugar da sua, e a
+capability sintética da tela (§4) é respondida pelos dois.
+
+**Regra da família:** todo slug de tela começa com o slug do produto —
+`v3rlgpd-ropa`, `v3rflow-painel`, `gea-charge-detail`; nunca `ropa` nem
+`painel`. Onde o slug coincidiria com um endereço antigo atendido pelo
+`LegacyRedirects` (§7), usa-se o infixo `-tela-` (Premiado, Solidário).
+
+**O que a biblioteca faz — e o que não faz.** Ela **não reescreve** o slug (mudaria
+o endereço de quem já adotou e o dado que chega ao front) nem **recusa** a
+declaração (colisão não é erro em produção). Ela **avisa o desenvolvedor**: quando
+uma segunda origem declara, em `Registry::add()`, um slug que outra já declarou,
+emite `_doing_it_wrong()` (visível com `WP_DEBUG`; nunca erro em produção),
+nomeando o slug e as origens envolvidas e sugerindo o prefixo. O aviso aparece na
+primeira requisição de admin de um site que tenha os dois plugins ativos — é para
+ser visto no desenvolvimento.
+
+Como funciona por baixo: cada plugin embute a própria cópia prefixada da
+biblioteca, então o registro de quem declarou o quê não pode ser estado estático.
+Vive numa global do PHP de nome fixo e **não prefixado**,
+`v3r_nav_screen_owners` (`slug => [origens]`) — o mesmo padrão do anúncio de
+`MenuOrder` (§6). O nome da global é contrato público e não muda sem versão maior.
+
+**"Origem" é o plugin.** Passe o slug do produto ao criar o `Registry`
+(`new Registry( 'v3rlgpd' )`) — o argumento é opcional e só serve para nomear o
+aviso. Sem ele, a origem é deduzida do arquivo que chamou `new Registry()` (a
+pasta do plugin em `wp-content/plugins/<pasta>/` ou `mu-plugins`). Repetir o
+slug **dentro da mesma origem** não avisa, e dois `Registry` do mesmo produto
+não são dois plugins.
+
 ### A declaração é acumulativa
 
 `Registry::add()` é chamado por **qualquer parte do plugin**, quantas vezes for
