@@ -119,7 +119,7 @@
 
 <header>
   <h1>V3RCore — mapa de implementação</h1>
-  <p>Biblioteca de funções dos plugins WordPress (<strong>0.28.0</strong>) · pacote de tela (<strong>0.9.0</strong>) · ferramenta de publicação (<strong>v3r-release 0.2.0</strong>) · atualizado em 19/12/2026</p>
+  <p>Biblioteca de funções dos plugins WordPress (<strong>0.30.0</strong>) · pacote de tela (<strong>0.9.1</strong>) · ferramenta de publicação (<strong>v3r-release 0.2.1</strong>) · atualizado em 19/12/2026</p>
 </header>
 
 <main>
@@ -127,12 +127,12 @@
   <section>
     <div class="resumo">
       <div class="card">
-        <div class="num">3 versões</div>
-        <div class="rotulo">publicadas em 19/12/2026: biblioteca, pacote de tela e ferramenta de publicação</div>
+        <div class="num">7 versões</div>
+        <div class="rotulo">publicadas em 19/12/2026: biblioteca 0.28.0, 0.29.0 e 0.30.0, pacote de tela 0.9.0 e 0.9.1, ferramenta de publicação 0.2.0 e 0.2.1</div>
       </div>
       <div class="card">
-        <div class="num">19 adoções</div>
-        <div class="rotulo">abertas nos produtos: 10 para a versão nova da biblioteca e 9 para a receita de publicação</div>
+        <div class="num">18 adoções</div>
+        <div class="rotulo">abertas nos produtos: 10 para a biblioteca e o pacote de tela novos e 8 para a receita de publicação</div>
       </div>
       <div class="card">
         <div class="num">7 itens</div>
@@ -162,12 +162,15 @@
           <li>Se a chave principal do servidor de licenças se perder, o servidor passa a assinar com a chave reserva, e nenhum site precisa ser reinstalado (versão 0.28.0).</li>
           <li>Site de homologação ou desenvolvimento mostra "licença ativa neste ambiente de teste", sem o contador de ativações (versão 0.28.0).</li>
           <li>Atualização automática do WordPress ligada uma vez, em cada plugin; quem desligar depois continua desligado (versão 0.28.0).</li>
+          <li>As duas chaves do servidor de licenças, a principal e a reserva, passam a vir da própria biblioteca: o plugin não copia mais chave (versão 0.30.0).</li>
         </ul>
       </div>
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>Versão 0.28.0 e pacote de tela 0.9.0 aguardam os produtos trocarem: <a href="https://github.com/V3RTECH-DF/V3RProp/issues/116">V3RProp</a>, <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/130">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/130">V3RHelp</a>, <a href="https://github.com/V3RTECH-DF/V3REvent/issues/208">V3REvent</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/211">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/221">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/84">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/14">V3RAnalytics</a>, <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/107">V3RLicense</a> e <a href="https://github.com/V3RTECH-DF/V3RMural/issues/10">V3RMural</a>.</li>
+          <li>V3RProp já usa a versão 0.30.0 e as duas chaves (1.49.0); o pacote de tela 0.9.1 está adotado e sai no próximo bloco (<a href="https://github.com/V3RTECH-DF/V3RProp/issues/124">issue</a>). V3RLicense também adotou a 0.9.1, que sai na versão 0.54.0 (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/114">issue</a>).</li>
+          <li>Versão 0.30.0 e pacote de tela 0.9.1 aguardam os demais produtos: <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/130">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/130">V3RHelp</a>, <a href="https://github.com/V3RTECH-DF/V3REvent/issues/208">V3REvent</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/211">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/221">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/84">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/14">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RMural/issues/10">V3RMural</a>.</li>
+          <li>V3RHelp e V3RMural ainda trazem a chave perdida em outubro e só validam a licença em site com a chave no arquivo de configuração: devem adotar primeiro. A troca de chave no servidor espera todos os plugins.</li>
         </ul>
       </div>
       <div class="coluna">
@@ -194,20 +197,21 @@
           <li>Se a assinatura falhar depois de o PDF ter saído como "com certificado", o plugin troca o modo mantendo o mesmo código, com histórico (versão 0.28.0).</li>
           <li>O registro guarda a referência do documento de origem e o motivo de cada falha ao assinar ou ao reimportar (versão 0.28.0).</li>
           <li>Arquivo temporário sigiloso com pasta de reserva protegida, para hospedagens em que o temporário do sistema falha (versão 0.28.0).</li>
+          <li>Documento emitido antes da 0.28.0 pode ser ligado à proposta de origem sem mudar o código já impresso (versão 0.29.0).</li>
         </ul>
       </div>
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>V3RProp adota a versão 0.28.0 (<a href="https://github.com/V3RTECH-DF/V3RProp/issues/116">issue aberta</a>). O Flow já usa a assinatura desde a versão 0.11.0.</li>
+          <li>V3RProp usa a assinatura da biblioteca desde a 1.47.0, e os documentos emitidos antes dela foram ligados à origem na 1.48.0. O Flow usa a assinatura desde a versão 0.11.0.</li>
         </ul>
       </div>
       <div class="coluna">
         <h4>Aguarda</h4>
         <ul>
-          <li>Anexar a referência e o motivo a documentos que já foram emitidos (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/64">#64</a>). Sem isso, o V3RProp precisa manter o vínculo antigo para sempre, senão um código já impresso pode responder "não encontrado".</li>
           <li>Vocabulário de recusa do assinador V3RSigner (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/31">#31</a>). Está registrado para decisão, sem segundo produto que o use.</li>
-          <li>Chave de cifragem do certificado sem depender do arquivo de configuração do WordPress (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/62">#62</a>). Registrada como divergência; a decisão já tomada não pede mudança na biblioteca.</li>
+          <li>Chave de cifragem do certificado sem depender do arquivo de configuração do WordPress (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/62">#62</a>). Decisão do Bruno: manter como está. Arquivo extra na instalação é alertado ou apagado por plugins de segurança.</li>
+          <li>Conferir a pasta de reserva dos temporários contra os plugins de segurança, como Wordfence e Defender (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/66">#66</a>). O V3RProp não viu aviso em produção.</li>
         </ul>
       </div>
     </div>
@@ -285,13 +289,15 @@
           <li>Montagem da chamada à API do WordPress correta nos dois tipos de link permanente, inclusive o simples (versão 0.9.0).</li>
           <li>Correção visual para um projeto que monta o painel e a página pública juntos (versão 0.9.0).</li>
           <li>Fonte Exo 2 entregue como arquivo separado: o estilo de cada plugin cai de cerca de 78 KB para cerca de 6,6 KB no teste (versão 0.9.0). Exige base relativa no build do plugin.</li>
+          <li>Consulta escrita junto do endereço da chamada funciona nos dois tipos de link permanente; antes dava erro só no site do cliente (versão 0.9.1).</li>
+          <li>Instalação pelo arquivo pronto da versão, sem o aviso do npm (versão 0.9.1).</li>
         </ul>
       </div>
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>A versão 0.9.0 entra junto com a adoção aberta nos produtos (ver Licença e atualização).</li>
-          <li>A montagem da chamada à API ainda não tem nenhum produto que a use. Os oito que têm tela em React devem trocar a cópia própria por ela.</li>
+          <li>A versão 0.9.1 entra junto com a adoção aberta nos produtos (ver Licença e atualização).</li>
+          <li>A montagem da chamada à API já está adotada no V3RProp e no V3RLicense, que publicam no próximo bloco. Os demais com tela em React devem trocar a cópia própria por ela.</li>
         </ul>
       </div>
       <div class="coluna">
@@ -313,6 +319,8 @@
         <h4>Entregue</h4>
         <ul>
           <li>Primeira versão etiquetada da ferramenta de publicação, em 19/12/2026 (versão 0.2.0).</li>
+          <li>Biblioteca sem nome próprio, como a de PDF, deixou de ser recusada por engano na conferência (versão 0.2.1).</li>
+          <li>V3RProp é o primeiro produto a publicar pela receita (1.49.1), com pacote igual ao da publicação anterior.</li>
           <li>Uma receita só monta o pacote do plugin a partir da declaração de cada produto.</li>
           <li>Antes de sair, confere 20 itens: versão, tela compilada, bibliotecas com nome próprio, versão da biblioteca embutida e permissões.</li>
           <li>Envia ao servidor de licenças só depois de conferir, e confirma o resumo da publicação.</li>
@@ -322,7 +330,7 @@
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>Nove produtos com adoção aberta: <a href="https://github.com/V3RTECH-DF/V3REvent/issues/209">V3REvent</a> (que já testou a receita com a versão 1.94.1, mas ainda não adotou), <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/131">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/131">V3RHelp</a>, <a href="https://github.com/V3RTECH-DF/V3RProp/issues/117">V3RProp</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/212">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/222">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/85">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/15">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/108">V3RLicense</a>.</li>
+          <li>Oito produtos com adoção aberta: <a href="https://github.com/V3RTECH-DF/V3REvent/issues/209">V3REvent</a> (que já testou a receita com a versão 1.94.1, mas ainda não adotou), <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/131">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/131">V3RHelp</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/212">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/222">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/85">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/15">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/108">V3RLicense</a>.</li>
         </ul>
       </div>
       <div class="coluna">
