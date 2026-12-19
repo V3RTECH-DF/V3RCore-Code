@@ -168,6 +168,63 @@ final class LicenseControllerTest extends TestCase {
 		self::assertSame( 'V3RL-XXXX-...-2D5C', $result['license_key_masked'] );
 	}
 
+	/**
+	 * V3RCore-Code#54, §8.3: em ambiente de teste a REST /license não devolve o contador;
+	 * devolve os dois campos novos. Em produção, o contador de sempre.
+	 */
+	public function test_get_state_omits_counter_and_exposes_fields_in_test_environment(): void {
+		$envelope = TestSigner::sign(
+			array(
+				'status'              => 'active',
+				'expires_at'          => null,
+				'activations_used'    => 0,
+				'activations_max'     => 3,
+				'is_test_environment' => true,
+				'classified_domain'   => 'homolog.cliente.com.br',
+				'status_message'      => 'qualquer coisa do servidor',
+			)
+		);
+		$this->transport->enqueue( HttpTransportResult::success( 200, (string) json_encode( $envelope ) ) );
+
+		$request = new \WP_REST_Request();
+		$request->set_param( 'license_key', 'V3RL-AAAA-BBBB-2D5C' );
+		$this->controller->activate( $request );
+
+		$result = $this->controller->get_state( new \WP_REST_Request() );
+
+		self::assertArrayNotHasKey( 'activations_used', $result );
+		self::assertArrayNotHasKey( 'activations_max', $result );
+		self::assertTrue( $result['is_test_environment'] );
+		self::assertSame( 'homolog.cliente.com.br', $result['classified_domain'] );
+		self::assertStringStartsWith( 'Licença ativa neste ambiente de teste.', $result['status_message'] );
+		// A frase vem do presenter, montada dos dois campos — não do texto livre do servidor.
+		self::assertStringNotContainsString( 'qualquer coisa do servidor', $result['status_message'] );
+	}
+
+	public function test_get_state_keeps_counter_in_production(): void {
+		$envelope = TestSigner::sign(
+			array(
+				'status' => 'active',
+				'activations_used' => 2,
+				'activations_max' => 5,
+				'is_test_environment' => false,
+				'classified_domain' => 'cliente.com.br',
+			)
+		);
+		$this->transport->enqueue( HttpTransportResult::success( 200, (string) json_encode( $envelope ) ) );
+
+		$request = new \WP_REST_Request();
+		$request->set_param( 'license_key', 'V3RL-AAAA-BBBB-2D5C' );
+		$this->controller->activate( $request );
+
+		$result = $this->controller->get_state( new \WP_REST_Request() );
+
+		self::assertSame( 2, $result['activations_used'] );
+		self::assertSame( 5, $result['activations_max'] );
+		self::assertFalse( $result['is_test_environment'] );
+		self::assertSame( 'Licença ativa. Você recebe atualizações normalmente.', $result['status_message'] );
+	}
+
 	public function test_activate_business_error_from_server_is_translated(): void {
 		$body = array(
 			'code'    => 'invalid_key',

@@ -147,4 +147,23 @@ final class LicenseStateTest extends TestCase {
 			'v3rlgpd'
 		);
 	}
+
+	public function test_with_methods_preserve_the_test_environment_fields(): void {
+		$state = ( new LicenseState( 'V3RL-AAAA', LicenseStatus::ACTIVE, null, 0, 3, null, null, 'v3rlgpd' ) )->withTestEnvironment( true, 'dev.local' );
+
+		foreach ( array( $state->withStatus( LicenseStatus::EXPIRED ), $state->withLastCheckedAt( new DateTimeImmutable() ), $state->withGraceUntil( new DateTimeImmutable() ) ) as $derived ) {
+			self::assertTrue( $derived->isTestEnvironment() );
+			self::assertSame( 'dev.local', $derived->getClassifiedDomain() );
+		}
+
+		self::assertTrue( $state->toArray()['is_test_environment'] );
+		self::assertSame( 'dev.local', $state->toArray()['classified_domain'] );
+	}
+
+	public function test_default_state_is_not_a_test_environment(): void {
+		$state = LicenseState::neutral( 'v3rlgpd' );
+
+		self::assertFalse( $state->isTestEnvironment() );
+		self::assertSame( '', $state->getClassifiedDomain() );
+	}
 }

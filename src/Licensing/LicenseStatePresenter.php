@@ -35,7 +35,7 @@ final class LicenseStatePresenter {
 		$receivesUpdates = $this->gate->canUpdate( $state, $now );
 		$inGracePeriod   = $state->isInGracePeriod( $now );
 
-		return array(
+		$result = array(
 			'license_key_masked' => $state->getMaskedKey(),
 			'status'              => $state->getStatus(),
 			'expires_at'          => $this->formatDate( $state->getExpiresAt() ),
@@ -45,8 +45,18 @@ final class LicenseStatePresenter {
 			'in_grace_period'     => $inGracePeriod,
 			'grace_until'         => $this->formatDate( $state->getGraceUntil() ),
 			'receives_updates'    => $receivesUpdates,
-			'status_message'      => $this->statusMessage( $state->getStatus(), $receivesUpdates, $inGracePeriod ),
+			'is_test_environment' => $state->isTestEnvironment(),
+			'classified_domain'   => '' === $state->getClassifiedDomain() ? null : $state->getClassifiedDomain(),
+			'status_message'      => $this->statusMessage( $state, $receivesUpdates, $inGracePeriod ),
 		);
+
+		// Ambiente de teste não consome licença contratada: o contador "0 de 3"
+		// pareceria ativação travada (V3RCore-Code#54, docs/api-contract.md §8.3).
+		if ( $state->isTestEnvironment() ) {
+			unset( $result['activations_used'], $result['activations_max'] );
+		}
+
+		return $result;
 	}
 
 	/**
@@ -55,7 +65,9 @@ final class LicenseStatePresenter {
 	 * ao plugin (§8.11) — licença sem direito a update nunca é apresentada
 	 * como o plugin tendo parado de funcionar.
 	 */
-	private function statusMessage( string $status, bool $receivesUpdates, bool $inGracePeriod ): string {
+	private function statusMessage( LicenseState $state, bool $receivesUpdates, bool $inGracePeriod ): string {
+		$status = $state->getStatus();
+
 		if ( LicenseStatus::ACTIVE === $status ) {
 			if ( ! $receivesUpdates ) {
 				return 'Não conseguimos confirmar sua licença há mais de 14 dias. As atualizações foram pausadas até a próxima verificação bem-sucedida.';
@@ -63,6 +75,10 @@ final class LicenseStatePresenter {
 
 			if ( $inGracePeriod ) {
 				return 'Não conseguimos confirmar sua licença nos últimos dias, mas você continua recebendo atualizações durante o período de tolerância.';
+			}
+
+			if ( $state->isTestEnvironment() ) {
+				return $this->testEnvironmentMessage( $state->getClassifiedDomain() );
 			}
 
 			return 'Licença ativa. Você recebe atualizações normalmente.';
@@ -82,6 +98,22 @@ final class LicenseStatePresenter {
 			default:
 				return 'Não foi possível validar esta licença. Verifique a chave informada.';
 		}
+	}
+
+	/**
+	 * Frase aprovada para ativação em ambiente de teste (V3RLicense-Code#15,
+	 * decisão do dono em 29/10/2026), montada a partir dos dois campos do
+	 * estado — fonte única: o `status_message` livre que o servidor também
+	 * envia não é lido (o texto sai sempre daqui, igual em todo plugin).
+	 */
+	private function testEnvironmentMessage( string $classifiedDomain ): string {
+		$message = 'Licença ativa neste ambiente de teste. Você recebe atualizações normalmente, e ativações de teste não consomem as licenças contratadas.';
+
+		if ( '' === $classifiedDomain ) {
+			return $message;
+		}
+
+		return $message . ' (classificado por este domínio: ' . $classifiedDomain . ')';
 	}
 
 	private function formatDate( ?\DateTimeImmutable $date ): ?string {

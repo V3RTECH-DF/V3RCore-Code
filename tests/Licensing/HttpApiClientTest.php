@@ -119,6 +119,39 @@ final class HttpApiClientTest extends TestCase {
 		}
 	}
 
+	public function test_envelope_signed_by_reserve_key_is_accepted_only_when_the_reserve_is_in_the_list(): void {
+		$reserve    = sodium_crypto_sign_keypair();
+		$reservePub = base64_encode( sodium_crypto_sign_publickey( $reserve ) );
+		$payload    = array(
+			'status' => 'active',
+			'product_slug' => 'v3rlgpd',
+		);
+		$canonical  = ( new SignatureVerifier( '' ) )->canonicalize( $payload );
+		$envelope   = array(
+			'payload'   => $payload,
+			'signature' => base64_encode( sodium_crypto_sign_detached( $canonical, sodium_crypto_sign_secretkey( $reserve ) ) ),
+			'kid'       => SignatureVerifier::kidOf( $reservePub ),
+		);
+		$body       = (string) json_encode( $envelope );
+
+		$transport = new FakeHttpTransport();
+		$both      = new HttpApiClient( 'https://x.example/v1', $transport, new SignatureVerifier( array( Ed25519TestKeys::PUBLIC_KEY_BASE64, $reservePub ) ), 5 );
+		$transport->enqueue( HttpTransportResult::success( 200, $body ) );
+
+		self::assertSame( 'active', $both->validate( array( 'license_key' => 'V3RL-AAAA' ) )['payload']['status'] );
+
+		$transport = new FakeHttpTransport();
+		$only      = new HttpApiClient( 'https://x.example/v1', $transport, new SignatureVerifier( array( Ed25519TestKeys::PUBLIC_KEY_BASE64 ) ), 5 );
+		$transport->enqueue( HttpTransportResult::success( 200, $body ) );
+
+		try {
+			$only->validate( array( 'license_key' => 'V3RL-AAAA' ) );
+			self::fail( 'Com só a principal, a resposta da reserva deveria ser recusada.' );
+		} catch ( ApiException $exception ) {
+			self::assertSame( ApiException::SIGNATURE_INVALID, $exception->getErrorCode() );
+		}
+	}
+
 	public function test_missing_signature_field_is_communication_failure(): void {
 		$this->transport->enqueue( HttpTransportResult::success( 200, (string) json_encode( array( 'payload' => array( 'status' => 'active' ) ) ) ) );
 

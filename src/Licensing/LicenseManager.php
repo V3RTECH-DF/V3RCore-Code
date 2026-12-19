@@ -175,9 +175,12 @@ class LicenseManager {
 		try {
 			$response = $this->apiClient->validate(
 				array(
-					'license_key'  => $current->getKey(),
-					'product_slug' => $this->productSlug,
-					'site_url'     => $this->currentSiteUrl(),
+					'license_key'    => $current->getKey(),
+					'product_slug'   => $this->productSlug,
+					'site_url'       => $this->currentSiteUrl(),
+					// V3RCore-Code#33: o registro de ativação do servidor aprende a versão
+					// instalada na conferência periódica, não só no dia da ativação.
+					'plugin_version' => $this->pluginVersion,
 				)
 			);
 		} catch ( ApiException $exception ) {
@@ -217,6 +220,11 @@ class LicenseManager {
 			? (int) $payload['activations_max']
 			: null;
 
+		// Ambiente de teste (V3RCore-Code#54, docs/api-contract.md §2.1): só `true`
+		// booleano conta — qualquer outra forma é lida como produção.
+		$isTestEnvironment = isset( $payload['is_test_environment'] ) && true === $payload['is_test_environment'];
+		$classifiedDomain  = isset( $payload['classified_domain'] ) && is_string( $payload['classified_domain'] ) ? $payload['classified_domain'] : '';
+
 		// Contato bem-sucedido e assinado: zera o grace period, qualquer que
 		// seja o status confirmado (docs/api-contract.md §6).
 		return new LicenseState(
@@ -227,7 +235,9 @@ class LicenseManager {
 			$activationsMax,
 			$now,
 			null,
-			$this->productSlug
+			$this->productSlug,
+			$isTestEnvironment,
+			$classifiedDomain
 		);
 	}
 

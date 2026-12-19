@@ -190,4 +190,24 @@ final class AdminPageTest extends TestCase {
 
 		return new AdminPage( $manager, new UpdateGate(), 'manage_options', $productName );
 	}
+
+	/**
+	 * V3RCore-Code#54: em ambiente de teste a linha "Ativações" some (o "0 de 3" que
+	 * parece travado); em produção ela continua, com o contador.
+	 */
+	public function test_state_rows_omit_the_activations_counter_in_test_environment(): void {
+		$presenter = new \V3R\Core\Licensing\LicenseStatePresenter( new UpdateGate() );
+		$now       = new \DateTimeImmutable( '2026-08-25T12:00:00+00:00' );
+
+		$test = ( new LicenseState( 'V3RL-AAAA', LicenseStatus::ACTIVE, null, 0, 3, $now, null, 'v3rlgpd' ) )->withTestEnvironment( true, 'dev.local' );
+		$prod = new LicenseState( 'V3RL-AAAA', LicenseStatus::ACTIVE, null, 1, 3, $now, null, 'v3rlgpd' );
+
+		$labelsTest = array_column( $this->adminPage->stateRows( $presenter->present( $test, $now ) ), 0 );
+		$rowsProd   = $this->adminPage->stateRows( $presenter->present( $prod, $now ) );
+
+		self::assertNotContains( 'Ativações', $labelsTest );
+		self::assertContains( 'Chave', $labelsTest );
+		self::assertContains( 'Status', $labelsTest );
+		self::assertContains( array( 'Ativações', '1 / 3' ), $rowsProd );
+	}
 }

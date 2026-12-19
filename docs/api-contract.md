@@ -76,6 +76,18 @@ Ativa uma licença para um site.
 | `product_slug`       | string       | Eco do produto ativado. |
 | `already_activated`  | bool         | `true` quando o domínio informado já estava ativado para esta licença e produto — nenhuma cota nova foi consumida. `false` quando esta chamada ativou o domínio agora. |
 | `checked_at`         | string       | Instante em que o servidor gerou esta resposta. |
+| `is_test_environment` | bool        | **Opcional** (servidor ≥ 0.38.0; V3RCore-Code#54). `true` quando o servidor classificou esta ativação como de ambiente de teste — o **fato**, não o efeito. Ativação de teste não consome as licenças contratadas. Ausente = produção. |
+| `classified_domain`  | string       | **Opcional**, junto com o anterior. O domínio normalizado que o servidor usou para classificar a ativação (ex.: `homolog.cliente.com.br`). |
+| `status_message`     | string       | **Opcional**, só quando é ambiente de teste **e** a licença está ativa: texto pronto do servidor. **O cliente não o lê** — a frase mostrada ao usuário é montada por `LicenseStatePresenter` a partir dos dois campos acima (fonte única; ver §8.4). |
+
+Os três campos acima também vêm no payload de `/validate` (§2.3), nas mesmas
+condições. Estão **dentro** do `payload`, logo cobertos pela assinatura (§4.1) —
+cliente antigo, que não os conhece, ignora-os e verifica a assinatura igual
+(provado contra as versões v0.25.0 e v0.26.0). Payload sem os campos = produção,
+exatamente como antes. O cliente grava os dois campos no estado local
+(`LicenseState`/`LicenseStorage`); estado gravado antes deste campo existir é
+lido como produção. Só `is_test_environment` **booleano `true`** conta como teste;
+qualquer outra forma (`"true"`, `1`) é lida como produção.
 
 **Idempotência:** se o domínio normalizado já está ativado para a mesma
 licença e produto, `/activate` responde `200 OK` com o estado atual e
@@ -119,6 +131,17 @@ ver [§5](#5-política-de-cache-no-cliente)).
 | `license_key`  | string | sim |
 | `product_slug` | string | sim |
 | `site_url`     | string | sim |
+| `plugin_version` | string | não — opcional (V3RCore-Code#33) |
+
+`plugin_version` é a versão instalada do plugin (semver), a mesma de
+`/activate`. Antes dela, o servidor só aprendia a versão no dia da ativação e o
+registro de ativações ficava com um valor plausível e velho (um plugin ativado
+em 2.26.1 e atualizado dez vezes continuava registrado como 2.26.1). O cliente
+`LicenseManager::refresh()` a envia em toda conferência. **Compatibilidade:**
+campo novo e opcional — servidor antigo ignora o parâmetro que não conhece
+(o servidor lê só os campos que declara), e cliente antigo simplesmente não o
+envia. Gravar o valor no registro da ativação é trabalho do servidor
+(V3RLicense).
 
 **Saída** — mesmo formato de `/activate` (`payload` + `signature`), com o
 estado corrente da licença — inclusive quando `status` for `expired` ou
@@ -248,6 +271,35 @@ licença está em dia, mas o arquivo da versão não está disponível no
 servidor no momento (falha operacional nossa — release cadastrado sem o
 zip gravado — nunca um problema do token ou da licença do cliente).
 
+### 2.6 `POST /usage`, `plan` e `usage_reported_at` (V3RLicense 0.39.0)
+
+Três acréscimos do servidor para **licença por faixa de uso** (primeiro cliente:
+MiwLab, aplicação Node que não embute o `v3r-core`). O contrato completo mora no
+V3RLicense; este documento só os referencia, e o cliente PHP desta biblioteca
+**não os usa**:
+
+- **`POST /usage`** — rota nova em que a instalação relata o uso (cursos novos do
+  ano, cursos com IA da V3RTECH e versão do cliente). Mesmas regras de
+  `/validate` (chave + produto + domínio ativado) e mesmo limite de taxa; a
+  resposta é um envelope assinado como as demais (§4). Erros: chave inexistente
+  `404`, licença revogada `403`, domínio não ativado `404`, dados inválidos
+  `400`; licença vencida continua relatando.
+- **`plan`** — objeto novo dentro do `payload` assinado de `/activate`,
+  `/validate` e `/usage`, **só para licença com plano**. Licença sem plano
+  (todos os plugins WordPress de hoje) recebe exatamente o payload de antes.
+- **`usage_reported_at`** — instante do último relato de uso, no mesmo `payload`
+  e nas mesmas condições.
+
+Referência completa — canonicalização do payload para quem verifica a assinatura
+ed25519 fora do PHP (só inteiros no payload, nunca lista nem objeto vazio), ordem
+das chamadas, falhas e carência, e vetores de teste reprodutíveis (chave de
+teste, nunca a de produção):
+<https://github.com/V3RTECH-DF/V3RLicense-Projeto/blob/main/docs/cliente-node.md>.
+Em divergência sobre o que **não** é plano nem relato de uso, vale este
+`api-contract.md`. A compatibilidade do payload com plano foi provada contra as
+tags v0.25.0 e v0.26.0 do cliente (campo desconhecido é ignorado, como no caso
+de `is_test_environment`).
+
 ## 3. Códigos de erro
 
 | Código                     | HTTP | Significado |
@@ -332,6 +384,37 @@ $valid = sodium_crypto_sign_verify_detached(
   aplicável — ver §5).
 - A chave pública embutida no plugin **não é segredo** (é o par público do
   ed25519 do servidor); a chave privada nunca sai do servidor de licenças.
+
+### 4.4 Lista de chaves públicas e `kid` opcional (V3RCore-Code#53)
+
+O cliente confia numa **lista** de chaves públicas — a principal, com que o
+servidor assina, e uma **reserva** (privada só no cofre) —, e não numa só. A
+resposta é aceita se **qualquer** chave da lista verificar a assinatura sobre
+o mesmo payload canônico (§4.2); nenhuma outra regra de §4.1–§4.3 muda.
+Implementação: `V3R\Core\Licensing\SignatureVerifier` (aceita string única,
+retrocompatível, ou lista); como o plugin passa a lista:
+`docs/integracao-em-plugin.md` §8.1. Lado do servidor (reserva, troca,
+ensaio): V3RTECH-DF/V3RLicense-Code#71.
+
+- **Lista vazia, ou sem nenhuma chave utilizável, recusa tudo** (falha
+  fechada). Chave inválida na lista (base64 quebrado, não tem 32 bytes) é
+  ignorada, sem derrubar as válidas.
+- **`kid` (opcional, no envelope).** O servidor PODE acrescentar ao envelope
+  um campo `kid` ao lado de `payload` e `signature`:
+  `{ "payload": {...}, "signature": "...", "kid": "<16 hex>" }`. Definição:
+  os 16 primeiros caracteres hexadecimais do SHA-256 da chave pública **crua**
+  (32 bytes) — o mesmo cálculo que o servidor já usa nos tokens de serviço
+  (`SignatureVerifier::kidOf()` calcula o do lado do cliente). O `kid` fica
+  **fora** da parte assinada (§4.1 só assina o `payload`).
+- **O `kid` é dica, não vínculo.** Se o envelope traz `kid` e a lista tem a
+  chave que ele aponta, ela é a primeira a ser tentada; sem `kid`, ou com `kid`
+  desconhecido, o cliente tenta todas. As demais chaves da lista **continuam
+  valendo** mesmo com `kid` presente. Decisão deliberada: como o `kid` não é
+  assinado, vincular a verificação a ele não acrescentaria segurança alguma
+  (quem altera o envelope também altera o `kid`), e abriria um modo de falha
+  novo — um servidor que rotule a chave de outro jeito derrubaria todo cliente.
+  O que o `kid` nunca pode fazer é **ampliar** o que se aceita: assinatura que
+  nenhuma chave da lista verifica é recusada com qualquer `kid`.
 
 ## 5. Política de cache no cliente
 
@@ -524,20 +607,30 @@ que precisar redesenhar o painel; barato, sem limite de frequência.
   "in_grace_period": false,
   "grace_until": null,
   "receives_updates": true,
+  "is_test_environment": false,
+  "classified_domain": "cliente.com.br",
   "status_message": "Licença ativa. Você recebe atualizações normalmente."
 }
 ```
+
+**Ambiente de teste (V3RCore-Code#54):** quando `is_test_environment` é `true`, as
+chaves `activations_used` e `activations_max` **não vêm** na resposta (ficam
+ausentes, não `null`) — o contador "0 de 3" pareceria ativação travada, e
+ativação de teste não consome licença. Quem consome o schema deve tratar o
+contador como opcional.
 
 | Campo                | Tipo         | Descrição |
 |----------------------|--------------|-----------|
 | `license_key_masked` | string       | Sempre mascarada (§8.5) — `""` quando `status = inactive`. Formato: `V3R\Core\Support\LicenseKeyMasker::mask()`. |
 | `status`              | string       | Um de: `active`, `expired`, `revoked`, `invalid`, `inactive` (`V3R\Core\Licensing\LicenseStatus`). `inactive` = nenhuma ativação feita neste site ainda. |
 | `expires_at`          | string\|null | ISO 8601, ou `null` (licença sem expiração, ou `inactive`). |
-| `activations_used`    | int          | `LicenseState::getActivationsUsed()`. |
-| `activations_max`     | int\|null    | `LicenseState::getActivationsMax()` — `null` = ilimitado. |
+| `activations_used`    | int          | `LicenseState::getActivationsUsed()`. **Ausente** em ambiente de teste. |
+| `activations_max`     | int\|null    | `LicenseState::getActivationsMax()` — `null` = ilimitado. **Ausente** em ambiente de teste. |
 | `last_checked_at`     | string\|null | `LicenseState::getLastCheckedAt()` — instante do último contato bem-sucedido com o servidor. `null` se nunca contatou. |
 | `in_grace_period`     | bool         | `LicenseState::isInGracePeriod()` — dentro do período de tolerância de rede (§6 do protocolo externo). |
 | `grace_until`         | string\|null | `LicenseState::getGraceUntil()` — até quando o grace period vale, se houver um em curso. |
+| `is_test_environment` | bool         | `true` quando o servidor classificou esta ativação como de ambiente de teste (§2.1). Sempre presente; `false` para servidor antigo ou estado anterior ao campo. |
+| `classified_domain`   | string\|null | Domínio que o servidor usou para classificar a ativação; `null` quando o servidor não informou. |
 | `receives_updates`    | bool         | Resposta de `V3R\Core\Updater\UpdateGate::canUpdate()` para o estado atual — a pergunta que mais interessa à tela: "este site recebe atualização agora?". |
 | `status_message`      | string       | Texto pronto para exibição — ver §8.4. **A tela nunca deriva esta frase a partir de `status` por transformação de string**; ela exibe o que veio aqui. |
 
@@ -553,12 +646,17 @@ para evitar:
 | Situação                                              | `status_message` sugerido |
 |--------------------------------------------------------|----------------------------|
 | `active`, dentro da validade, sem grace em curso         | "Licença ativa. Você recebe atualizações normalmente." |
+| `active`, dentro da validade, sem grace, **ambiente de teste** (`is_test_environment = true`) | "Licença ativa neste ambiente de teste. Você recebe atualizações normalmente, e ativações de teste não consomem as licenças contratadas. (classificado por este domínio: *domínio*)" — montada de `is_test_environment` + `classified_domain`, nunca do `status_message` livre do servidor. Sem domínio informado, sai sem o trecho entre parênteses. |
 | `active`, dentro da validade, em grace period            | "Não conseguimos confirmar sua licença nos últimos dias, mas você continua recebendo atualizações durante o período de tolerância." |
 | `active`, grace period estourado (`receives_updates = false`) | "Não conseguimos confirmar sua licença há mais de 14 dias. As atualizações foram pausadas até a próxima verificação bem-sucedida." |
 | `expired`                                                | "Sua licença expirou. O plugin continua funcionando normalmente, mas você não recebe mais atualizações. Renove para voltar a recebê-las." |
 | `revoked`                                                | "Esta licença foi revogada. O plugin continua funcionando normalmente, mas não recebe atualizações." |
 | `invalid`                                                | "Não foi possível validar esta licença. Verifique a chave informada." |
 | `inactive`                                               | "Nenhuma licença ativada neste site." |
+
+A frase de ambiente de teste só vale para licença **ativa e recebendo
+atualização**: em grace, grace estourado, `expired`, `revoked` etc. prevalece a
+linha correspondente acima (dizer "Licença ativa…" seria falso).
 
 **Nenhuma dessas frases usa a palavra "bloqueado", "desativado" ou
 "suspenso" referindo-se ao plugin** — ver §8.7.

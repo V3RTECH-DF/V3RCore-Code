@@ -41,6 +41,27 @@ final class BootstrapTest extends TestCase {
 		self::assertSame( LicenseStatus::INACTIVE, $state->getStatus() );
 	}
 
+	/**
+	 * V3RCore-Code#53: o argumento da chave aceita lista (principal + reserva) além da
+	 * string de sempre; tipo que não é nem um nem outro é recusado alto, não ignorado.
+	 * (A aceitação da reserva em si é provada em SignatureVerifierTest/HttpApiClientTest.)
+	 */
+	public function test_accepts_a_list_of_public_keys_and_still_accepts_a_single_string(): void {
+		$lista = array(
+			base64_encode( sodium_crypto_sign_publickey( sodium_crypto_sign_keypair() ) ),
+			base64_encode( sodium_crypto_sign_publickey( sodium_crypto_sign_keypair() ) ),
+		);
+
+		$comLista  = new Bootstrap( 'v3rlgpd', __FILE__, 'https://licencas.example.com', $lista, '1.0.0', 'v3rlgpd_license_manage' );
+		$comString = new Bootstrap( 'v3rlgpd', __FILE__, 'https://licencas.example.com', $lista[0], '1.0.0', 'v3rlgpd_license_manage' );
+
+		self::assertSame( 'v3rlgpd', $comLista->getProductSlug() );
+		self::assertSame( 'v3rlgpd', $comString->getProductSlug() );
+
+		$this->expectException( \InvalidArgumentException::class );
+		new Bootstrap( 'v3rlgpd', __FILE__, 'https://licencas.example.com', null, '1.0.0', 'v3rlgpd_license_manage' ); // @phpstan-ignore-line
+	}
+
 	public function test_default_capability_is_manage_options(): void {
 		$bootstrap = new Bootstrap( 'v3rlgpd', __FILE__, 'https://licencas.example.com', 'chave', '1.0.0' );
 

@@ -101,17 +101,22 @@ final class Bootstrap {
 	private $freeProduct = false;
 
 	/**
-	 * @param string      $productSlug      Slug do produto no servidor de licenças (ex.: "v3rlgpd").
-	 * @param string      $pluginFile       Caminho absoluto do arquivo principal do plugin (__FILE__).
-	 * @param string      $apiBaseUrl       URL base do servidor de licenças (v3r-license/v1).
-	 * @param string      $publicKey        Chave pública ed25519 do servidor, base64 (não é segredo — docs/api-contract.md §4).
-	 * @param string      $pluginVersion    Versão instalada do plugin hospedeiro (semver), enviada em toda chamada ao servidor.
-	 * @param string      $readCapability   Capability exigida para consultar o estado da licença (GET .../license e
-	 *                                      POST .../license/refresh) — docs/api-contract.md §8.2. Default manage_options.
-	 * @param string|null $manageCapability Capability exigida para ativar/desativar a licença (POST .../license/activate
-	 *                                      e POST .../license/deactivate) — docs/api-contract.md §8.2. Quando omitida
-	 *                                      (null), cai para $readCapability — mesmo comportamento de quem passa uma
-	 *                                      capability só, sem ficar acidentalmente mais permissivo.
+	 * @param string                    $productSlug      Slug do produto no servidor de licenças (ex.: "v3rlgpd").
+	 * @param string                    $pluginFile       Caminho absoluto do arquivo principal do plugin (__FILE__).
+	 * @param string                    $apiBaseUrl       URL base do servidor de licenças (v3r-license/v1).
+	 * @param string|array<int, string> $publicKey        Chave pública ed25519 do servidor, base64 (não é segredo —
+	 *                                                    docs/api-contract.md §4), ou lista de chaves confiáveis —
+	 *                                                    principal + reserva (§4.4; V3RCore-Code#53): a resposta vale
+	 *                                                    se qualquer uma verificar. String única continua valendo.
+	 *                                                    Para somar a chave do wp-config à lista embutida, use
+	 *                                                    `SignatureVerifier::mergeKeys()` antes de chamar.
+	 * @param string                    $pluginVersion    Versão instalada do plugin hospedeiro (semver), enviada em toda chamada ao servidor.
+	 * @param string                    $readCapability   Capability exigida para consultar o estado da licença (GET .../license e
+	 *                                                    POST .../license/refresh) — docs/api-contract.md §8.2. Default manage_options.
+	 * @param string|null               $manageCapability Capability exigida para ativar/desativar a licença (POST .../license/activate
+	 *                                                    e POST .../license/deactivate) — docs/api-contract.md §8.2. Quando omitida
+	 *                                                    (null), cai para $readCapability — mesmo comportamento de quem passa uma
+	 *                                                    capability só, sem ficar acidentalmente mais permissivo.
 	 *
 	 * Concessão das duas capabilities (V3RCore-Code#12): não entra aqui —
 	 * ver `withCapabilityDecider()`. Chame-o antes de `boot()`, sempre.
@@ -120,7 +125,7 @@ final class Bootstrap {
 		string $productSlug,
 		string $pluginFile,
 		string $apiBaseUrl,
-		string $publicKey,
+		$publicKey,
 		string $pluginVersion,
 		string $readCapability = self::DEFAULT_CAPABILITY,
 		?string $manageCapability = null

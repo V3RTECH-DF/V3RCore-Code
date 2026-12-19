@@ -134,6 +134,8 @@ class LicenseStorage {
 			'last_checked_at'  => $this->formatDate( $state->getLastCheckedAt() ),
 			'grace_until'      => $this->formatDate( $state->getGraceUntil() ),
 			'product_slug'     => $state->getProductSlug(),
+			'is_test_environment' => $state->isTestEnvironment(),
+			'classified_domain'   => $state->getClassifiedDomain(),
 		);
 	}
 
@@ -149,7 +151,10 @@ class LicenseStorage {
 			isset( $raw['activations_max'] ) && null !== $raw['activations_max'] ? (int) $raw['activations_max'] : null,
 			$this->parseDate( $raw['last_checked_at'] ?? null ),
 			$this->parseDate( $raw['grace_until'] ?? null ),
-			isset( $raw['product_slug'] ) && is_string( $raw['product_slug'] ) ? $raw['product_slug'] : $productSlug
+			isset( $raw['product_slug'] ) && is_string( $raw['product_slug'] ) ? $raw['product_slug'] : $productSlug,
+			// Estado gravado antes de V3RCore-Code#54 não tem estes campos: lê-se como produção.
+			isset( $raw['is_test_environment'] ) && true === $raw['is_test_environment'],
+			isset( $raw['classified_domain'] ) && is_string( $raw['classified_domain'] ) ? $raw['classified_domain'] : ''
 		);
 	}
 
