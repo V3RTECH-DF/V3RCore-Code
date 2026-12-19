@@ -16,7 +16,17 @@ use V3R\Core\Licensing\Storage\KeyValueStoreInterface;
  *    manda nas permissões, nunca nos textos; é o que faz renomear um
  *    papel-modelo ter efeito em instalação já semeada.
  * 2. **Semeadura idempotente** — `seedIfMissing()` só grava quando a chave
- *    ainda não existe ou está vazia; nunca sobrescreve um valor customizado.
+ *    **nunca foi semeada** (ausente, ou valor que não é array); nunca
+ *    sobrescreve um valor customizado.
+ *
+ *    ⚠️ **"Nunca semeada" ≠ "esvaziada de propósito"** (V3RCore-Code#45).
+ *    Ausência da chave = semear os modelos. Array vazio GRAVADO (`[]`) =
+ *    decisão registrada de não ter papel nenhum: `all()` devolve `[]` e
+ *    `seedIfMissing()` não grava nada — nenhum modelo volta sozinho, porque
+ *    isso seria concessão de acesso que ninguém deu, sem erro algum. Quem
+ *    precisa de "recomeçar do zero" apaga a chave (`KeyValueStoreInterface::delete()`),
+ *    não grava `[]`. Valor guardado que nem array é (armazenamento sujo)
+ *    conta como ausente: só o array vazio é uma decisão.
  * 3. **Módulo novo aparece nos papéis já semeados** — `reconcileModule()`
  *    generaliza `ensure_module_seeded()`/`backfill_*_permissions()`: para
  *    cada papel já guardado, acrescenta as permissões daquele módulo que
@@ -73,15 +83,16 @@ final class RoleMatrix {
 
 	/**
 	 * A matriz vigente: o guardado, com rótulo e descrição sempre
-	 * reconciliados a partir de `$defaultRoles`. Sem nada guardado, os
-	 * próprios padrões.
+	 * reconciliados a partir de `$defaultRoles`. Matriz nunca semeada (chave
+	 * ausente): os próprios padrões. Matriz guardada vazia (`[]`): vazia —
+	 * respeita o esvaziamento de propósito (docblock da classe).
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	public function all(): array {
 		$this->ensureLoaded();
 
-		if ( empty( $this->stored ) ) {
+		if ( ! $this->hasStoredMatrix ) {
 			return $this->defaultRoles;
 		}
 
@@ -112,16 +123,21 @@ final class RoleMatrix {
 			: array();
 	}
 
-	/** Grava `$defaultRoles` se a chave ainda não existir ou estiver vazia. Idempotente. */
+	/**
+	 * Grava `$defaultRoles` se a matriz NUNCA foi semeada (chave ausente).
+	 * Idempotente. Não regrava sobre `[]` guardado: esvaziada de propósito
+	 * não é "faltando" (docblock da classe, V3RCore-Code#45).
+	 */
 	public function seedIfMissing(): void {
 		$this->ensureLoaded();
 
-		if ( ! empty( $this->stored ) ) {
+		if ( $this->hasStoredMatrix ) {
 			return;
 		}
 
 		$this->store->set( $this->key, $this->defaultRoles );
-		$this->stored = $this->defaultRoles;
+		$this->stored          = $this->defaultRoles;
+		$this->hasStoredMatrix = true;
 	}
 
 	/**
@@ -175,7 +191,8 @@ final class RoleMatrix {
 
 		$raw = $this->store->get( $this->key );
 
-		$this->stored = is_array( $raw ) ? $raw : array();
-		$this->loaded = true;
+		$this->hasStoredMatrix = is_array( $raw );
+		$this->stored          = is_array( $raw ) ? $raw : array();
+		$this->loaded          = true;
 	}
 }
