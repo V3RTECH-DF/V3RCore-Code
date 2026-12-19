@@ -8,7 +8,7 @@
 > - **Plugins WordPress:** container `V3RCore` (`v3rtech/v3r-core` em `V3RCore/Code` + `@v3rtech/v3r-front` em `V3RCore/Front`);
 > - **Aplicações Web e Servidor Standalone (infraestrutura própria):** container **`V3RLib`** (`/mnt/trabalho/Projetos/V3RTECH/V3RLib/Code`, repositório `V3RTECH-DF/V3RLib-Code`). Aplicação ainda mantida no Lovable não integra a V3RLib: a integração só acontece depois de migrar para a infraestrutura da casa, pelos pacotes do registro privado (decisão de 09/11/2026, V3RCore-Code#57).
 >
-> Atualizada em 25/11/2026.
+> Atualizada em 19/12/2026.
 >
 > ⚠️ A coluna **quem consome** é a mais informativa desta página: ela revela
 > capacidade com um consumidor só — e capacidade com nenhum.
@@ -160,9 +160,12 @@ A especificação técnica detalhada de cada módulo, contratos TypeScript/Zod, 
 documentos e o link temporário nasceram: um produto precisou, a peça subiu, e
 ninguém mais foi atrás.
 
-**E cinco dos nove plugins ainda apontam para a `0.7.0`**, de agosto. Estão em
-produção e funcionando — só não alcançam nada do que veio depois. Quase tudo
-listado aqui está disponível para plugins que não sabem que existe.
+**E a adoção anda atrás das versões.** Em 19/12/2026, quando saíram a
+biblioteca 0.28.0 e o pacote de tela 0.9.0, nenhum plugin estava nelas: na
+biblioteca, quatro em `^0.26.0` e quatro em `0.27.1`; no pacote de tela, três
+na `0.8.0`, três na `0.7.2` e dois na `0.7.1` (conferido nos manifestos de
+cada plugin). Estão em produção e funcionando — só não alcançam o que veio
+depois; cada um tem issue de adoção aberta.
 
 ⚠️ **Adoção validada sozinha não prova convivência.** Cinco defeitos desta
 camada só apareceram quando o **segundo** plugin adotou — e um deles fazia um
