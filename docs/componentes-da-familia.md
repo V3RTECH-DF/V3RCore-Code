@@ -162,8 +162,8 @@ ninguém mais foi atrás.
 
 **E a adoção anda atrás das versões.** Em 19/12/2026, quando saíram a
 biblioteca 0.28.0 e o pacote de tela 0.9.0, nenhum plugin estava nelas: na
-biblioteca, quatro em `^0.26.0` e quatro em `0.27.1`; no pacote de tela, três
-na `0.8.0`, três na `0.7.2` e dois na `0.7.1` (conferido nos manifestos de
+biblioteca, quatro em `^0.26.0`, quatro em `0.27.1` e o V3RLicense sem versão fixa; no pacote de tela, três
+na `0.8.0`, quatro na `0.7.2` e dois na `0.7.1` (conferido nos manifestos de
 cada plugin). Estão em produção e funcionando — só não alcançam o que veio
 depois; cada um tem issue de adoção aberta.
 
