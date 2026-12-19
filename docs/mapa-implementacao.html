@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de implementação — V3RCore</title>
+<style>
+  :root {
+    --brand-primary: #092209;
+    --brand-secondary: #2d5016;
+    --brand-tint: #e3ece3;
+    --brand-tint-border: #93b493;
+    --brand-light: #eef6ee;
+    --brand-accent: #ffdd55;
+    --brand-soft: #fff6d5;
+    --ink: #0f172a;
+    --heading: #1e293b;
+    --body: #334155;
+    --muted: #475569;
+    --label: #64748b;
+    --line: #e2e8f0;
+    --done: #2d5016;
+    --use: #1d4ed8;
+    --open: #9a6700;
+    --off: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--body);
+    background: #ffffff;
+    line-height: 1.5;
+  }
+  header {
+    background: var(--brand-primary);
+    color: #ffffff;
+    padding: 28px 24px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
+  header p { margin: 0; opacity: 0.85; font-size: 15px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px; }
+  h2 { color: var(--heading); font-size: 20px; margin: 36px 0 12px; }
+  h3 { margin: 0 0 6px; font-size: 17px; color: var(--heading); }
+  .resumo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    border: 1px solid var(--brand-tint-border);
+    border-radius: 10px;
+    padding: 16px;
+    background: var(--brand-light);
+  }
+  .card .num { font-size: 26px; font-weight: 700; color: var(--ink); }
+  .card .rotulo { font-size: 14px; color: var(--muted); }
+  .legenda {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  .area {
+    border: 1px solid var(--line);
+    border-left: 6px solid var(--done);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .area p.resumo-area { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .colunas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .coluna h4 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--label);
+  }
+  ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--body); }
+  li { margin-bottom: 6px; }
+  .estado {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    background: var(--brand-tint);
+    color: var(--brand-secondary);
+  }
+  .estado.uso { background: #dbe7ff; color: var(--use); }
+  .estado.aguarda { background: var(--brand-soft); color: var(--open); }
+  .vazio { font-size: 14px; color: var(--label); font-style: italic; margin: 0; }
+  a { color: var(--use); }
+  .nota {
+    margin-top: 28px;
+    padding: 14px 16px;
+    background: var(--brand-soft);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--body);
+  }
+  .nota ul { margin-top: 6px; }
+  .legenda-estados {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+    font-size: 14px;
+  }
+  footer { color: var(--label); font-size: 13px; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>V3RCore — mapa de implementação</h1>
+  <p>Biblioteca de funções dos plugins WordPress (<strong>0.28.0</strong>) · pacote de tela (<strong>0.9.0</strong>) · ferramenta de publicação (<strong>v3r-release 0.2.0</strong>) · atualizado em 19/12/2026</p>
+</header>
+
+<main>
+
+  <section>
+    <div class="resumo">
+      <div class="card">
+        <div class="num">3 versões</div>
+        <div class="rotulo">publicadas em 19/12/2026: biblioteca, pacote de tela e ferramenta de publicação</div>
+      </div>
+      <div class="card">
+        <div class="num">19 adoções</div>
+        <div class="rotulo">abertas nos produtos: 10 para a versão nova da biblioteca e 9 para a receita de publicação</div>
+      </div>
+      <div class="card">
+        <div class="num">7 itens</div>
+        <div class="rotulo">abertos na biblioteca, cada um com o motivo de espera indicado abaixo</div>
+      </div>
+    </div>
+  </section>
+
+  <h2>Como ler</h2>
+  <div class="legenda-estados">
+    <div><span class="estado">Entregue</span><br>está publicado numa versão e pode ser usado.</div>
+    <div><span class="estado uso">Em adoção</span><br>está publicado, mas um produto ainda precisa trocar para ele (issue aberta no produto).</div>
+    <div><span class="estado aguarda">Aguarda</span><br>espera uma decisão, um segundo uso ou um pré-requisito de outro produto.</div>
+  </div>
+
+  <h2>Licença e atualização</h2>
+  <div class="area">
+    <span class="estado">Entregue, em adoção</span>
+    <h3>O plugin confere a licença, se atualiza sozinho e lida melhor com as chaves do servidor</h3>
+    <p class="resumo-area">Quem administra um site com plugin da casa passa a ter atualização sem reinstalar, mesmo se a chave do servidor for trocada.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Plugin confere a licença e se atualiza sozinho (desde a versão 0.1.0).</li>
+          <li>Produto gratuito se atualiza sem chave e sem tela de licença (versão 0.27.0). O primeiro previsto é o V3RMural.</li>
+          <li>Se a chave principal do servidor de licenças se perder, o servidor passa a assinar com a chave reserva, e nenhum site precisa ser reinstalado (versão 0.28.0).</li>
+          <li>Site de homologação ou desenvolvimento mostra "licença ativa neste ambiente de teste", sem o contador de ativações (versão 0.28.0).</li>
+          <li>Atualização automática do WordPress ligada uma vez, em cada plugin; quem desligar depois continua desligado (versão 0.28.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em adoção</h4>
+        <ul>
+          <li>Versão 0.28.0 e pacote de tela 0.9.0 aguardam os produtos trocarem: <a href="https://github.com/V3RTECH-DF/V3RProp/issues/116">V3RProp</a>, <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/130">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/130">V3RHelp</a>, <a href="https://github.com/V3RTECH-DF/V3REvent/issues/208">V3REvent</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/211">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/221">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/84">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/14">V3RAnalytics</a>, <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/107">V3RLicense</a> e <a href="https://github.com/V3RTECH-DF/V3RMural/issues/10">V3RMural</a>.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>O servidor de licenças gravar a versão instalada em cada conferência, para o registro de ativações não ficar na versão do dia da ativação (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/106">V3RLicense#106</a>).</li>
+          <li>Procedimento de troca da chave de assinatura pronto e testado antes de ser preciso (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/71">V3RLicense#71</a>).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Assinatura de documentos</h2>
+  <div class="area">
+    <span class="estado">Entregue, em adoção</span>
+    <h3>Documento assinado com certificado e código de conferência pública</h3>
+    <p class="resumo-area">O documento sai com um código que qualquer pessoa confere no site, e o modo da assinatura (com ou sem certificado) fica declarado e registrado.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Código de autenticidade verificável publicamente, com o modo da assinatura declarado (desde a versão 0.11.0).</li>
+          <li>Leitura do certificado: validade e titular aparecem para quem assina.</li>
+          <li>Se a assinatura falhar depois de o PDF ter saído como "com certificado", o plugin troca o modo mantendo o mesmo código, com histórico (versão 0.28.0).</li>
+          <li>O registro guarda a referência do documento de origem e o motivo de cada falha ao assinar ou ao reimportar (versão 0.28.0).</li>
+          <li>Arquivo temporário sigiloso com pasta de reserva protegida, para hospedagens em que o temporário do sistema falha (versão 0.28.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em adoção</h4>
+        <ul>
+          <li>V3RProp adota a versão 0.28.0 (<a href="https://github.com/V3RTECH-DF/V3RProp/issues/116">issue aberta</a>). O Flow já usa a assinatura desde a versão 0.11.0.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Anexar a referência e o motivo a documentos que já foram emitidos (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/64">#64</a>). Sem isso, o V3RProp precisa manter o vínculo antigo para sempre, senão um código já impresso pode responder "não encontrado".</li>
+          <li>Vocabulário de recusa do assinador V3RSigner (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/31">#31</a>). Está registrado para decisão, sem segundo produto que o use.</li>
+          <li>Chave de cifragem do certificado sem depender do arquivo de configuração do WordPress (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/62">#62</a>). Registrada como divergência; a decisão já tomada não pede mudança na biblioteca.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Navegação e acesso</h2>
+  <div class="area">
+    <span class="estado">Entregue, em uso</span>
+    <h3>Um só menu da família no painel, com links antigos que continuam funcionando</h3>
+    <p class="resumo-area">A pessoa encontra os produtos da casa num lugar só e não cai em página de erro quando um endereço antigo muda.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Entrada única da família no menu do WordPress, com navegação interna e permissão por tela (desde a versão 0.22.0).</li>
+          <li>Endereços antigos continuam abrindo. Quem não tem permissão é recusado dentro do próprio produto, com a mensagem dele (versões 0.19.0 a 0.28.0).</li>
+          <li>Aviso ao desenvolvedor quando dois plugins usam o mesmo nome de tela (versão 0.28.0).</li>
+          <li>Acesso por link temporário enviado ao e-mail da pessoa, com limite de tentativas (desde a versão 0.8.0).</li>
+          <li>Corrigido na versão 0.27.1: o limite de tentativas voltou a bloquear em site sem cache de objeto.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em uso</h4>
+        <ul>
+          <li>Nove produtos usam a navegação. O GE Associados usa só a declaração e as proteções de rota.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Os produtos que usam o limite de tentativas publicarem com a versão 0.27.1 ou superior (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/58">#58</a>). Hoje, sem essa versão, o limite não bloqueia em sites sem cache. Prioridade alta.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Papéis</h2>
+  <div class="area">
+    <span class="estado">Entregue, em uso</span>
+    <h3>Cargos que o cliente edita, com regra de quem pode o quê</h3>
+    <p class="resumo-area">O cliente monta os próprios cargos sem depender de quem programou o plugin.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Cargos editáveis pelo cliente e definição de quem pode fazer o quê (desde a versão 0.20.0).</li>
+          <li>Cargos apagados de propósito continuam apagados. Para voltar aos cargos padrão, a configuração precisa ser removida (versão 0.28.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em uso</h4>
+        <ul>
+          <li>V3RLGPD e GE Associados.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <p class="vazio">Nada aberto nesta área.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Pacote de tela (@v3rtech/v3r-front)</h2>
+  <div class="area">
+    <span class="estado">Entregue, em adoção</span>
+    <h3>Cabeçalho, menu e avisos com o mesmo desenho em todos os produtos</h3>
+    <p class="resumo-area">Os telas dos plugins deixam de ter cópias próprias do cabeçalho, do menu e de algumas correções visuais, e ficam mais leves.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Cabeçalho, barra de navegação e área de avisos na mesma régua visual da família; em celular, o título quebra linha sem sumir.</li>
+          <li>Guarda de rota: responde se a pessoa pode abrir uma tela.</li>
+          <li>Importação só das funções sem tela: o plugin deixa de carregar os estilos que não usa (versão 0.9.0).</li>
+          <li>Montagem da chamada à API do WordPress correta nos dois tipos de link permanente, inclusive o simples (versão 0.9.0).</li>
+          <li>Correção visual para um projeto que monta o painel e a página pública juntos (versão 0.9.0).</li>
+          <li>Fonte Exo 2 entregue como arquivo separado: o estilo de cada plugin cai de cerca de 78 KB para cerca de 6,6 KB no teste (versão 0.9.0). Exige base relativa no build do plugin.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em adoção</h4>
+        <ul>
+          <li>A versão 0.9.0 entra junto com a adoção aberta nos produtos (ver Licença e atualização).</li>
+          <li>A montagem da chamada à API ainda não tem nenhum produto que a use. Os oito que têm tela em React devem trocar a cópia própria por ela.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Atributos comuns de bloco (título, descrição, nível e classe) ficam só no V3RLGPD até um segundo plugin usar (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/37">#37</a>).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Publicação</h2>
+  <div class="area">
+    <span class="estado">Entregue, em adoção</span>
+    <h3>Uma receita só para montar, conferir e publicar um plugin</h3>
+    <p class="resumo-area">Cada versão sai do mesmo jeito, com a mesma conferência, em vez de um fluxo diferente por produto.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Primeira versão etiquetada da ferramenta de publicação, em 19/12/2026 (versão 0.2.0).</li>
+          <li>Uma receita só monta o pacote do plugin a partir da declaração de cada produto.</li>
+          <li>Antes de sair, confere 20 itens: versão, tela compilada, bibliotecas com nome próprio, versão da biblioteca embutida e permissões.</li>
+          <li>Envia ao servidor de licenças só depois de conferir, e confirma o resumo da publicação.</li>
+          <li>Se a publicação falhar, abre um aviso no repositório do produto, com a versão no título.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em adoção</h4>
+        <ul>
+          <li>Nove produtos com adoção aberta: <a href="https://github.com/V3RTECH-DF/V3REvent/issues/209">V3REvent</a> (que já testou a receita com a versão 1.94.1, mas ainda não adotou), <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/131">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/131">V3RHelp</a>, <a href="https://github.com/V3RTECH-DF/V3RProp/issues/117">V3RProp</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/212">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/222">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/85">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/15">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/108">V3RLicense</a>.</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Padronizar a publicação de todos os plugins (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/14">#14</a>). Fecha quando os produtos adotarem a receita.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Fora das áreas acima</h2>
+  <div class="area">
+    <span class="estado aguarda">Aguarda</span>
+    <h3>Geração de PDF</h3>
+    <p class="resumo-area">Quatro produtos geram PDF com quatro bibliotecas diferentes. A biblioteca ainda não oferece nada nessa área.</p>
+    <ul>
+      <li>Padronizar a geração de PDF e criar o catálogo de peças compartilhadas (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/16">#16</a>). Adiada por decisão.</li>
+    </ul>
+  </div>
+
+  <div class="nota">
+    <strong>Ficou de fora de propósito</strong>
+    <ul>
+      <li>Percentual de andamento: o mapa conta o que está publicado, em uso e em espera, sem estimar porcentagem.</li>
+      <li>Detalhe técnico, testes e casos de cada item: está na issue ligada ao item.</li>
+      <li>O plano de dezembro (issue #63) não aparece como pendência, porque já foi encerrado.</li>
+    </ul>
+  </div>
+
+</main>
+
+<footer>
+  Fontes: histórico de versões da biblioteca e do pacote de tela, e issues abertas e fechadas do repositório da biblioteca e dos produtos, conferidas em 19/12/2026.
+</footer>
+
+</body>
+</html>
