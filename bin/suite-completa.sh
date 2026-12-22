@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Script: suite-completa.sh
-# Versão: 1.11.2
-# Data: 2026-12-16
+# Versão: 1.12.1
+# Data: 2026-12-22
 # Objetivo: Suíte completa do projeto em pedaços, sem parar na primeira falha,
 #           com pausa e retomada (v3rtech-scripts#161). Este arquivo só define a
 #           LISTA de pedaços; o motor (estado, retomada, pausa, resumo) é o
@@ -10,6 +10,9 @@
 # Autor: V3RTECH Tecnologia, Consultoria e Inovação
 # Website: https://v3rtech.com.br/
 # ==============================================================================
+# GUIA (como configurar, parâmetros, problemas comuns):
+#   v3rtech-scripts/resources/projeto-modelo/GUIA-SUITE.md
+#
 # Uso:
 #   bin/suite-completa.sh <raiz-do-codigo> [arquivo-de-log]
 #   bin/suite-completa.sh --pausar <arquivo-de-log>            # para ANTES do próximo pedaço; sai com 3
@@ -20,14 +23,14 @@
 #   bin/suite-completa.sh <raiz> [log] --prova-migracao <ref>   # a sessão da área roda antes de entregar migração
 #
 # Com FILA_POR_ETAPA=1 cada pedaço entra sozinho na fila-testes, com o perfil
-# dele (unitario|banco|navegador), e não se prende vaga entre pedaços. Sem ela,
+# dele (unitario|banco|navegador|banco-navegador|pesado), e não se prende vaga entre pedaços. Com 0,
 # os pedaços rodam direto. O log padrão fica fora do repositório e fora do /tmp
 # (${XDG_STATE_HOME:-~/.local/state}/suite-<projeto>/), porque o estado da
 # retomada vive ao lado dele e um reinício limpa o /tmp; log passado em /tmp ou
 # tmpfs gera aviso. O resumo final é "nome: código" por pedaço. A pasta da
-# rodada existe só enquanto há retomada pendente: rodada completa e verde a
-# apaga depois do resumo; vermelha ou parcial fica até ser retomada ou
-# descartada (--descartar, que o script de publicação chama ao publicar).
+# rodada completa e verde é apagada depois do resumo (SUITE_DESCARTAR_VERDE=1,
+# porque a publicação deste repositório não passa pelo motor); vermelha ou
+# parcial fica até ser retomada ou descartada (--descartar).
 # Saída: 0 tudo verde; 1 algum pedaço falhou (lista os nomes); 3 pausada.
 #
 # Corrigiu só testes depois da rodada? Commite e use --retomar: com
@@ -70,6 +73,8 @@ set -uo pipefail
 # Enquanto 1, este arquivo é o modelo e se recusa a rodar: troque a lista de
 # pedaços abaixo pela deste projeto e apague a linha.
 
+# Cada pedaço entra na fila-testes com o perfil dele; 0 roda direto.
+export FILA_POR_ETAPA="${FILA_POR_ETAPA:-1}"
 # shellcheck source=suite-motor.sh
 source "$(dirname "${BASH_SOURCE[0]}")/suite-motor.sh"
 motor_args "$@"
@@ -98,7 +103,7 @@ SUITE_FAIXA2="${SUITE_FAIXA2:-0}"
 # pacotes que todo o app importa (ex.: packages/comum/* packages/tipos/*) e
 # ponha os demais nos mapas como áreas.
 SUITE_PADROES_BASE="${SUITE_PADROES_BASE:-*migrations/* *migracoes/* supabase/* *.sql pnpm-lock.yaml package-lock.json yarn.lock package.json composer.json composer.lock *.config.* tsconfig* .github/* *auth/* *autenticacao/* *autorizacao/* src/lib/* src/shared/*}"
-# Etapas que a faixa 2 pode aproveitar (nunca as de perfil unitario, nem tipos, lint e build).
+# Etapas que a faixa 2 pode aproveitar (nunca as de perfil unitario ou pesado: tipos, lint e build).
 SUITE_APROVEITA_FAIXA2="${SUITE_APROVEITA_FAIXA2:-aceite-* e2e-*}"
 # Mapa área → specs E2E ("padrão=spec spec;padrão=spec"); código fora do mapa recomeça do zero.
 SUITE_MAPA_E2E="${SUITE_MAPA_E2E:-}"
@@ -157,18 +162,24 @@ SUITE_ANTECIPAR="${SUITE_ANTECIPAR:-1}"
 # arquivo, ou passWithNoTests, sai 0 sem rodar e deixa a etapa vermelha.
 # Checagem antes de toda rodada completa nova (ex.: a última tag): vazio ou 0 desliga (#195).
 SUITE_CHECAGEM_ANTES="${SUITE_CHECAGEM_ANTES:-}"
+# Etapa que termina bem sem executar teste sai vermelha (motor 1.12.0). As de perfil
+# pesado não se contam; outra que não seja de teste entra em SUITE_ETAPAS_SEM_TESTE.
+SUITE_ETAPAS_SEM_TESTE="${SUITE_ETAPAS_SEM_TESTE-tipos* lint* build* typecheck*}"
+# Quem publica aqui é o sync-tag.sh, que não confere nem descarta a rodada: a verde
+# se apaga sozinha. Para guardar o log e a contagem: SUITE_DESCARTAR_VERDE=0.
+SUITE_DESCARTAR_VERDE="${SUITE_DESCARTAR_VERDE:-1}"
 motor_iniciar
 
 # V3RCore: biblioteca PHP (Code/) e pacote de tela (Front/, repositório irmão).
 # Sem banco, sem navegador: a prova ao vivo no WordPress é a sonda (bin/medir-acesso.sh).
-pedaco lint unitario composer lint
-pedaco tipos unitario composer analyse
+pedaco lint pesado composer lint
+pedaco tipos pesado composer analyse
 pedaco unidade unitario composer test
 pedaco js unitario composer test:js
 FRONT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../Front" 2>/dev/null && pwd)"
 if [ -n "$FRONT" ]; then
   pedaco front-testes unitario npm --prefix "$FRONT" test
-  pedaco front-tipos unitario npm --prefix "$FRONT" run typecheck
-  pedaco front-build unitario npm --prefix "$FRONT" run build
+  pedaco front-tipos pesado npm --prefix "$FRONT" run typecheck
+  pedaco front-build pesado npm --prefix "$FRONT" run build
 fi
 motor_finalizar

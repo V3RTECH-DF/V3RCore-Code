@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Script: suite-motor.sh
-# Versão: 1.11.3
-# Data: 2026-12-19
+# Versão: 1.12.1
+# Data: 2026-12-21
 # Objetivo: Motor genérico de suíte em pedaços, com pausa e retomada
 #           (v3rtech-scripts#161). Carregado com `source` pelo suite-completa.sh
 #           do projeto, que define só a LISTA de pedaços.
@@ -15,6 +15,10 @@
 # ==============================================================================
 # Cópia IDÊNTICA em cada projeto: não se edita no projeto. Correção aqui, no
 # modelo (v3rtech-scripts/resources/projeto-modelo/bin-modelo/), e se propaga.
+#
+# GUIA de adoção, atualização, uso, parâmetros e problemas comuns:
+#   v3rtech-scripts/resources/projeto-modelo/GUIA-SUITE.md
+# Este cabeçalho guarda o detalhe técnico e o porquê de cada regra.
 #
 # Uso no suite-completa.sh do projeto:
 #   source "$(dirname "${BASH_SOURCE[0]}")/suite-motor.sh"
@@ -44,6 +48,10 @@
 #   FILA_TESTES_PROCESSOS=1 pedaco tempo banco pnpm test:tempo    # sempre em série
 # `processos [padrão]` dá o número a usar como paralelismo das fatias.
 #
+# Perfis da fila: unitario, banco, navegador, banco-navegador (teste de banco que abre navegador) e
+# pesado (tipos, lint e build; v3r-ia#128, motor 1.12.1). Etapa pesado não é de teste: não se
+# conta. fila-testes antiga, sem o perfil: a etapa sai vermelha com "FILA ANTIGA: ...".
+#
 # Variáveis: FILA_POR_ETAPA=1 liga a fila (fila-testes --nome $FILA_NOME --perfil
 # <perfil> por pedaço); FILA_NOME (nome do projeto na fila e nas pastas suite-<nome>; padrão: o
 # FILA_NOME= de bin/config.sh ao lado do suite-completa.sh, senão a pasta do repositório principal,
@@ -65,7 +73,8 @@
 #
 # Arquivos: <log>.estado (uma linha "nome código commit" por pedaço CONCLUÍDO),
 # <log>.pausar (marcador), <log>.resumo ("nome: código"), <log>.tempos,
-# <log>.medidas, <log>.lentos e <log>.arquivos/ (1.5.0, abaixo),
+# <log>.medidas, <log>.lentos e <log>.arquivos/ (1.5.0, abaixo), <log>.testes e
+# <log>.fora-do-mapa (1.12.0, abaixo),
 # <log>.rodada (uma linha: "completa", "completa (correção só em testes)" ou "parcial ...").
 #
 # Pausa: `<script> --pausar <log>` cria o marcador, conferido antes de cada pedaço
@@ -82,8 +91,8 @@
 # estado só ALTERA arquivos que casam com os padrões. As etapas verdes continuam
 # valendo; rodam as que falharam e as etapas testes_alterados do projeto, com os
 # arquivos modificados (assim roda também o teste corrigido de etapa já verde).
-# Arquivo de teste novo, removido ou renomeado recomeça do zero (a composição das
-# fatias --shard pode ter mudado); qualquer arquivo fora dos padrões também.
+# Teste novo roda junto dos alterados e teste apagado não conta (1.3.2); qualquer
+# arquivo fora dos padrões recomeça do zero.
 #
 # Arquivos que não afetam a suíte (v3rtech-scripts#164): SUITE_PADROES_IGNORAR
 # (ex.: "CHANGELOG.md docs/* projeto/docs/*") não contam no diff da retomada;
@@ -100,7 +109,7 @@
 # dele roda todos), testes_afetados, e2e_afetados (specs do SUITE_MAPA_E2E, "padrão=spec
 # spec;padrão=spec": código fora do mapa recomeça do zero) e fluxos_criticos.
 # A rodada sai "parcial (faixa 2)" em <log>.rodada e no resumo; vale como a
-# reduzida da §5 só se nenhuma etapa unitario foi aproveitada, os fluxos
+# reduzida da §5 só se nenhuma etapa unitario ou pesado (tipos, lint, build) foi aproveitada, os fluxos
 # críticos passaram neste commit e todo teste alterado rodou. Fechamento de
 # épico e versão com banco, rota, acesso ou biblioteca exigem a rodada inteira:
 # SUITE_EXIGIR_COMPLETA=1 recusa a faixa 2 e sai 1 se a rodada não for completa.
@@ -195,6 +204,29 @@
 # "FALHA EM ANDAMENTO", os testes lentos e a lista do que falhou valem também sob a
 # fila. A fila ao vivo não repete a cauda na falha, então o aviso não duplica.
 #
+# Etapa sem teste executado (v3rtech-scripts#206, motor 1.12.0): etapa que termina com 0
+# sem executar nenhum teste sai VERMELHA ("VAZIA: <etapa> ..."). O motor conta pela saída da
+# etapa ou, se ela não basta, pelo log que a fila aponta: vitest, Playwright, PHPUnit/paratest,
+# pytest, unittest, node --test e o "pnpm -r run" que não achou script nenhum. Teste pulado
+# não conta como executado. Com vários executores na etapa, basta um ter executado.
+# - SUITE_ETAPAS_SEM_TESTE (padrão "tipos* lint* build* typecheck*"): etapas que não são de
+#   teste; não se contam (nem as de perfil pesado). Declarar substitui o padrão.
+# - SUITE_ETAPAS_VAZIAS (padrões de nome; vazio por padrão): etapas vazias de propósito (todos
+#   os testes pulados, por exemplo); ficam verdes e o resumo as lista.
+# - Não deu para contar (executor desconhecido, saída em branco, log da fila apagado): o resumo
+#   avisa, sem reprovar e sem afirmar que a etapa rodou teste.
+# - Não reprovam, só aparecem no resumo: testes_alterados, testes_afetados, aceites_afetados e
+#   e2e_afetados com lista (nenhum teste afetado); retomada por arquivo em que os demais já
+#   passaram; e fatia vazia (fatias_paralelas ou --shard) quando outra fatia do mesmo prefixo
+#   executou teste ou não se contou. Todas as fatias vazias: vermelhas.
+# - <log>.testes: "etapa commit contagem situação" por etapa concluída.
+#
+# Código fora do mapa (v3rtech-scripts#206, motor 1.12.0): com SUITE_MAPA_E2E declarado, a
+# rodada começa listando os arquivos do repositório que a faixa 2 trataria como código fora do
+# mapa (fazem a suíte inteira rodar): nem no mapa, nem base comum, ignorados ou teste. Entram
+# os ainda não versionados. Só avisa. Lista completa em <log>.fora-do-mapa; documento, imagem
+# e afins são só contados. SUITE_AVISO_MAPA=0 desliga.
+#
 # Acompanhamento (v3rtech-scripts#165, motor 1.5.0), nada disso reprova a suíte:
 # - Falha em andamento (ligada; SUITE_FALHA_EM_ANDAMENTO=0 desliga): na PRIMEIRA
 #   linha de falha de cada etapa, o log e a saída da suíte ganham na hora
@@ -227,6 +259,7 @@
 # de rodar: a mensagem ("pausada; retome com" × o que falta) distingue os dois.
 # ==============================================================================
 CODIGO_PAUSA=3
+SEM_AFETADO="nenhum teste afetado executado; confira se a lista cabe no comando"
 SCRIPT_DO_PROJETO="${BASH_SOURCE[1]:-$0}"
 
 motor_args() {
@@ -333,9 +366,10 @@ motor_iniciar() {
   # Identidade do código: o commit atual com a árvore limpa. Árvore suja nunca é retomável (o código mudou sem commit).
   COMMIT="$(git rev-parse HEAD 2>/dev/null || echo sem-git)"
   COMMITS_ACEITOS="$COMMIT"; ALTERADOS=(); ALTERADOS_CODIGO=(); APROVEITO=""; FAIXA=0
-  SUITE_BASE_COMMIT=""; UNIDADE_APROVEITADA=(); declare -gA COBERTOS=()
+  SUITE_BASE_COMMIT=""; UNIDADE_APROVEITADA=(); PESADA_APROVEITADA=(); declare -gA COBERTOS=()
   DIRIGIDA=0; DIRIGIDA_SHA=""; MIGRACOES=(); OBJETOS=(); TESTES_OBJETOS=(); CLASSIFICAR_DESDE=""
   SUJA=0; [ -n "$(git status --porcelain 2>/dev/null)" ] && SUJA=1
+  _avisar_fora_do_mapa  # antes de tudo o que gasta tempo (checagem, gancho de migração, testes)
   PROVA=0; PROVA_TUDO=""; CHECAGEM=0
   # Prova de migração retomada: vale só no mesmo commit, com a árvore limpa; senão a prova recomeça.
   if [ "$RETOMAR" = 1 ] && [ -s "$LOG.prova" ]; then
@@ -392,15 +426,58 @@ motor_iniciar() {
     rm -f "$PAUSA"; echo "=== retomada $(date '+%Y-%m-%d %H:%M:%S')" >>"$LOG"
     if [ -n "$APROVEITO" ]; then echo "$APROVEITO"; echo "$APROVEITO" >>"$LOG"; fi
   else
-    : >"$LOG"; : >"$ESTADO"; : >"$LOG.tempos"; : >"$LOG.medidas"
+    : >"$LOG"; : >"$ESTADO"; : >"$LOG.tempos"; : >"$LOG.medidas"; : >"$LOG.testes"
     rm -f "$PAUSA" "$LOG.lentos" "$LOG.dirigida" "$LOG.prova" "$LOG.instaveis" "$LOG.repetidas"; rm -rf "$LOG.arquivos" "$LOG.artefatos" "$LOG.falhas"
     [ "$DIRIGIDA" = 1 ] && echo "$DIRIGIDA_REF" >"$LOG.dirigida"
     [ "$PROVA" = 1 ] && echo "$PROVA_REF" >"$LOG.prova"
   fi
   : >"$LOG.resumo"
   if { [ "$DIRIGIDA" = 1 ] || [ "$PROVA" = 1 ] || [ "$CHECAGEM" = 1 ]; } && [ "$RETOMAR" = 0 ]; then echo "$APROVEITO"; echo "$APROVEITO" >>"$LOG"; fi
+  [ -z "$AVISO_MAPA" ] || printf '%s\n' "$AVISO_MAPA" >>"$LOG"
   _avisar_log_volatil
   _antecipar
+}
+
+# _avisar_fora_do_mapa: com o mapa de áreas (SUITE_MAPA_E2E), lista na saída os arquivos que _classificar trataria como
+# código fora dele, e guarda o texto em AVISO_MAPA (vai ao log depois que ele é zerado) e a lista em <log>.fora-do-mapa.
+_avisar_fora_do_mapa() {
+  local entrada p f raiz outros=0; local -a entradas=() globs=() fora=() pads=() lista=(); local -A exatos=() vistos=()
+  AVISO_MAPA=""; rm -f "$LOG.fora-do-mapa"
+  [ "${SUITE_AVISO_MAPA:-1}" != 0 ] && [[ ${SUITE_MAPA_E2E:-} == *=* ]] || return 0
+  raiz="$(git rev-parse --show-toplevel 2>/dev/null)" || return 0
+  # Mesma leitura de _casa_lista e _specs_do_mapa, para a lista dizer o que a classificação faria.
+  for p in "${SUITE_PADROES_BASE:-}" "${SUITE_PADROES_IGNORAR:-}" "${SUITE_PADROES_TESTE:-}" \
+    "${SUITE_MIGRACAO_DEPENDENTES:+${SUITE_PADROES_MIGRACAO:-}}"; do
+    read -r -a lista <<<"$p"; pads+=("${lista[@]}")
+  done
+  IFS=';' read -r -a entradas <<<"$SUITE_MAPA_E2E"
+  for entrada in "${entradas[@]}"; do
+    [[ $entrada == *=* ]] || continue
+    p="${entrada%%=*}"; pads+=("${p#"${p%%[![:space:]]*}"}")
+  done
+  # Nome sem curinga vai a uma tabela, para o mapa grande não custar um casamento por arquivo × padrão.
+  for p in "${pads[@]}"; do
+    [ -n "$p" ] && [ -z "${vistos[$p]:-}" ] || continue
+    vistos["$p"]=1
+    if [[ $p == *[][*?\\\(]* ]]; then globs+=("$p"); else exatos["$p"]=1; fi
+  done
+  while IFS= read -r -d '' f; do
+    [ -z "${exatos[$f]:-}" ] || continue
+    # shellcheck disable=SC2053  # o padrão é glob de propósito
+    for p in "${globs[@]}"; do [[ $f == $p ]] && continue 2; done
+    if _casa_lista "*.md *.txt *.pdf *.html *.svg *.png *.jpg *.jpeg *.gif *.webp *.ico *.woff *.woff2 *.diff *.patch *.csv *.log LICENSE* */LICENSE* .gitignore */.gitignore *.gitkeep .gitattributes .editorconfig .dockerignore" "$f"; then
+      outros=$((outros + 1))
+    else fora+=("$f"); fi
+  done < <(git -C "$raiz" ls-files -z --cached --others --exclude-standard 2>/dev/null)
+  [ "${#fora[@]}" -gt 0 ] || return 0
+  printf '%s\n' "${fora[@]}" >"$LOG.fora-do-mapa"
+  AVISO_MAPA="AVISO: ${#fora[@]} arquivo(s) de código fora do mapa de áreas (não reprova): mudança neles faz rodar a suíte inteira. Ponha cada um na área dele (SUITE_MAPA_E2E) ou declare em SUITE_PADROES_BASE ou SUITE_PADROES_IGNORAR:
+$(printf '  %s\n' "${fora[@]:0:20}")"
+  [ "${#fora[@]}" -le 20 ] || AVISO_MAPA="$AVISO_MAPA
+  ... e mais $((${#fora[@]} - 20)) (lista completa em $LOG.fora-do-mapa)"
+  [ "$outros" = 0 ] || AVISO_MAPA="$AVISO_MAPA
+AVISO: também fora do mapa, sem listar: $outros arquivo(s) que não são código (documento, imagem); cabem em SUITE_PADROES_IGNORAR."
+  printf '%s\n' "$AVISO_MAPA"
 }
 
 # _aplicar_dirigida <ref>: classifica o diff <ref>..HEAD como a faixa 2. Cabendo, DIRIGIDA=1, SUITE_BASE_COMMIT=<ref> e
@@ -498,7 +575,7 @@ _checagem_antes() {
   local dir="$LOG.checagem" rc
   mkdir -p "$dir"
   echo "checagem antes da completa, desde $COM_CHECAGEM_REF (log: $dir/suite.log)"
-  SUITE_CHECAGEM_ANTES="" bash "$SCRIPT_ABS" "$PASTA" "$dir/suite.log" --checagem "$COM_CHECAGEM_REF"; rc=$?
+  SUITE_CHECAGEM_ANTES="" SUITE_AVISO_MAPA=0 bash "$SCRIPT_ABS" "$PASTA" "$dir/suite.log" --checagem "$COM_CHECAGEM_REF"; rc=$?
   if [ "$rc" != 0 ]; then
     echo "FALHOU: a checagem saiu com $rc; a suíte completa não começou (log: $dir/suite.log)"; exit 1
   fi
@@ -682,9 +759,21 @@ na_fila() {
   local perfil="$1"; shift
   if [ "${FILA_POR_ETAPA:-0}" = 1 ]; then
     FILA_TESTES_AO_VIVO="${FILA_TESTES_AO_VIVO:-1}" fila-testes --nome "$FILA_NOME" --perfil "$perfil" ${FILA_MAX:+--max "$FILA_MAX"} -- "$@"
+    local rc=$?
+    [ "$rc" != 64 ] || _avisar_fila_antiga "$perfil"
+    return "$rc"
   else
     "$@"
   fi
+}
+# _avisar_fila_antiga <perfil>: a fila saiu com 64 (uso errado). Se o uso que ela imprime não traz o perfil, diz o motivo na
+# etapa (stdout) e na saída da suíte; se traz, o 64 foi do comando e nada se diz (v3r-ia#128).
+_avisar_fila_antiga() {
+  local uso msg
+  uso="$(fila-testes --perfil "$1" </dev/null 2>&1 | grep -m1 '^uso: fila-testes')"
+  [ -n "$uso" ] && ! grep -qE "[ |]$1[]|]" <<<"$uso" || return 0
+  msg="FILA ANTIGA: a fila-testes desta máquina não conhece o perfil \"$1\"; a etapa não rodou. Atualize a fila-testes ($(command -v fila-testes)) pela V3RIA e use --retomar."
+  echo "$msg"; echo "$msg" >&"${MOTOR_SAIDA:-2}"
 }
 # processos [padrão-sem-fila]: quantos processos usar. Com a fila, o que ela entrega (1 sem); sem ela, FILA_TESTES_PROCESSOS ou o padrão.
 processos() { if [ "${FILA_POR_ETAPA:-0}" = 1 ]; then echo "${FILA_TESTES_PROCESSOS:-1}"; else echo "${FILA_TESTES_PROCESSOS:-${1:-1}}"; fi; }
@@ -734,7 +823,10 @@ pedaco() {
     if ja_verde_aqui "$nome"; then echo "=== $nome (pulado: verde no mesmo commit)" >>"$LOG"
     else
       echo "=== $nome (pulado: verde em commit anterior aproveitado)" >>"$LOG"
-      [ "$FAIXA" = 2 ] && [ "$perfil" = unitario ] && UNIDADE_APROVEITADA+=("$nome")
+      # Só banco e navegador se aproveitam sem desqualificar a reduzida; unitario, pesado e perfil que surgir, não (v3r-ia#128).
+      if [ "$FAIXA" = 2 ]; then
+        case "$perfil" in banco | navegador | banco-navegador) ;; unitario) UNIDADE_APROVEITADA+=("$nome") ;; *) PESADA_APROVEITADA+=("$nome") ;; esac
+      fi
     fi
     return 0
   fi
@@ -751,7 +843,18 @@ _rodar() {
   echo "=== $nome$nota" >>"$LOG"
   local ini; ini="$(stat -c %s "$LOG")"
   _preparar_artefatos "$nome"
+  local antes=0; [ -s "$ok" ] && antes="$(wc -l <"$ok")"
   SUITE_ARQUIVOS_OK="$ok" _executar "$nome" na_fila "$perfil" "$@" "${pendentes[@]}" >>"$LOG"; rc=$?
+  if [ "$rc" = 0 ] && [ "$perfil" = pesado ]; then echo "$nome $COMMIT - sem-teste" >>"$LOG.testes"
+  elif [ "$rc" = 0 ]; then
+    local motivo="${_VAZIA_OK:-}" n
+    [ "${#pendentes[@]}" -gt 0 ] && motivo="retomada por arquivo: os demais já passaram"
+    [[ " $* " == *" --shard"* ]] && motivo="${motivo:-fatia}"
+    n="$(tail -c +"$((ini + 1))" "$LOG" | _contar_testes)"
+    # O relator da casa grava cada arquivo que passou: prova de execução quando a saída não se conta.
+    if [ "$n" = "?" ] && [ -s "$ok" ] && [ "$(wc -l <"$ok")" -gt "$antes" ]; then n=$(($(wc -l <"$ok") - antes)); fi
+    _conferir_vazia "$nome" "$n" "$motivo" >>"$LOG" || rc=1
+  else echo "$nome $COMMIT - falhou" >>"$LOG.testes"; fi
   registrar "$nome" "$rc"; echo "tempo $nome: $((SECONDS-t0))s" >>"$LOG.tempos"
   _guardar_falha "$nome" "$rc" "$ini"
   [ "$rc" = 0 ] || _parar_na_falha "$nome"
@@ -776,6 +879,98 @@ _executar() {
   fi
   echo "$nome $((SECONDS - t0)) ${pico:--} ${SUITE_ORCAMENTO_TEMPO:--} ${SUITE_ORCAMENTO_MEMORIA:--}" >>"$LOG.medidas"
   return "$rc"
+}
+
+# _log_da_fila: da saída na entrada, o log que a fila apontou na última linha dela ("...; log: <arquivo>)"); nada, se não há.
+_log_da_fila() { sed -n 's/.*log: \([^)]*\)).*/\1/p' | tail -1; }
+# _contar_testes: quantos testes a saída (na entrada) mostra EXECUTADOS, somando os executores; "?" quando nenhum resumo
+# conhecido aparece nela nem no log que a fila aponta. Formatos conferidos com saídas reais: tests/fixtures/suite-saidas/.
+_contar_testes() {
+  local saida n arq
+  saida="$(cat | tr -d '\000')"
+  n="$(_somar_resumos <<<"$saida")"
+  if [ "$n" = "?" ]; then
+    arq="$(_log_da_fila <<<"$saida")"
+    [ -n "$arq" ] && [ -r "$arq" ] && n="$(_somar_resumos <"$arq")"
+  fi
+  echo "$n"
+}
+_somar_resumos() {
+  LC_ALL=C awk '
+    function num(re,   v) { if (!match($0, re)) return 0; v = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", v); return v + 0 }
+    { gsub(/\033\[[0-9;]*[A-Za-z]/, ""); sub(/\r$/, "") }
+    /^(OK|FALHOU) .*log: / { next }                                        # linha da própria fila
+    /^[^ ]+ [^ ]+: / { sub(/^[^ ]+ [^ ]+: /, "") }                         # "pacote script: " do pnpm -r
+    # pnpm -r: depois de "Scope:", nenhuma linha quer dizer que nenhum pacote tinha o script (Katatu#171).
+    /^Scope: [0-9]+ of [0-9]+ workspace projects/ { escopo = 1; next }
+    /[^ \t]/ { escopo = 0 }
+    # vitest
+    /^ *Tests +no tests$/ || /^No test files found, exiting with code/ { achou = 1; next }
+    /^ *Tests +[0-9]+ [a-z].*\([0-9]+\)$/ { achou = 1; n += num("\\([0-9]+\\)$") - num("[0-9]+ skipped") - num("[0-9]+ todo"); next }
+    # Playwright
+    /^ +[0-9]+ (passed|failed|flaky|skipped|interrupted|did not run)( \([0-9.]+(ms|s|m|h)\))?$/ {
+      achou = 1; if ($2 ~ /^(passed|failed|flaky)$/) n += $1; next }
+    # PHPUnit e paratest
+    /^OK \([0-9]+ tests?, [0-9]+ assertions?\)$/ { achou = 1; n += num("[0-9]+ test"); next }
+    /^No tests executed!$/ { achou = 1; next }
+    /^Tests: [0-9]+, Assertions: [0-9]+/ { achou = 1; n += num("^Tests: [0-9]+") - num("Skipped: [0-9]+") - num("Incomplete: [0-9]+"); next }
+    # pytest
+    /^(=+ )?no tests ran in [0-9.]+s/ { achou = 1; next }
+    /^(=+ )?[0-9]+ [a-z]+(, [0-9]+ [a-z]+)* in [0-9.]+s/ {
+      achou = 1; n += num("[0-9]+ passed") + num("[0-9]+ failed") + num("[0-9]+ xfailed") + num("[0-9]+ xpassed"); next }
+    # unittest: "Ran N tests", e os pulados na linha do veredito
+    /^Ran [0-9]+ tests? in [0-9.]+s$/ { achou = 1; ran = $2; n += ran; next }
+    /^(OK|FAILED) \(.*skipped=[0-9]+/ { if (ran) n -= num("skipped=[0-9]+"); ran = 0; next }
+    # node --test
+    /^(#|\342\204\271) (pass|fail) [0-9]+$/ { achou = 1; n += $3; next }
+    END { if (achou) print n + 0; else if (escopo) print 0; else print "?" }'
+}
+# _conferir_vazia <etapa> <contagem> <motivo para aceitar a etapa vazia>: anota a contagem em <log>.testes. Status 1, com a
+# mensagem no log (stdout) e na saída da suíte, quando a etapa terminou com 0 sem executar teste e nada a justifica (#206).
+_conferir_vazia() {
+  local nome="$1" n="$2" sit="${3:-}" msg
+  _casa_lista "${SUITE_ETAPAS_SEM_TESTE-tipos* lint* build* typecheck*}" "$nome" && return 0
+  if [ "$n" = "?" ]; then sit="nao-contada"
+  elif [ "$n" -gt 0 ]; then sit="executada"
+  elif _casa_lista "${SUITE_ETAPAS_VAZIAS:-}" "$nome"; then sit="declarada em SUITE_ETAPAS_VAZIAS"
+  elif [ -z "$sit" ]; then sit="vazia"
+  fi
+  echo "$nome $COMMIT $n $sit" >>"$LOG.testes"
+  [ "$sit" = vazia ] || return 0
+  msg="$(_texto_vazia "$nome")"; echo "$msg"; echo "$msg" >&"${MOTOR_SAIDA:-2}"
+  return 1
+}
+_texto_vazia() { echo "VAZIA: $1 terminou com sucesso sem executar nenhum teste; conta como falha. Corrija o comando ou a configuração da etapa; se ela é vazia de propósito, declare o nome em SUITE_ETAPAS_VAZIAS (ou em SUITE_ETAPAS_SEM_TESTE, se não é de teste)."; }
+# _ultimas_contagens: a última linha de cada etapa em <log>.testes, na ordem em que apareceram.
+_ultimas_contagens() {
+  [ -s "$LOG.testes" ] || return 0
+  awk '{ l[$1] = $0; if (!($1 in o)) { o[$1] = ++k; nomes[k] = $1 } } END { for (j = 1; j <= k; j++) print l[nomes[j]] }' "$LOG.testes"
+}
+# _conferir_fatias: fatia vazia só é legítima se outra do mesmo prefixo ("<prefixo>-<n>") executou teste ou não se contou
+# (também a verde de rodada anterior ao motor 1.12.0, sem contagem). Todas vazias: ficam vermelhas.
+_conferir_fatias() {
+  local nome msg
+  while IFS= read -r nome; do
+    msg="$(_texto_vazia "$nome")"; echo "$msg" >>"$LOG"; echo "$msg"
+    echo "$nome $COMMIT 0 vazia" >>"$LOG.testes"; registrar "$nome" 1
+    mkdir -p "$LOG.falhas"; echo "$msg" >"$LOG.falhas/$nome.log"
+  done < <(awk '
+    function prefixo(x) { sub(/-?[0-9]+$/, "", x); return x }
+    NR == FNR { n[$1] = $3; s[$1] = $4; next }
+    { visto[$1] = 1 }
+    END {
+      for (x in visto) if (!(x in n) || n[x] != "0") cheio[prefixo(x)] = 1
+      for (x in visto) if (s[x] == "fatia" && !(prefixo(x) in cheio)) print x
+    }' <(cat "$LOG.testes" 2>/dev/null; echo "- - - -") "$ESTADO" | sort -V)
+}
+# _avisar_contagem: no resumo, as etapas que não executaram teste e foram aceitas, e as que o motor não soube contar.
+_avisar_contagem() {
+  local aceitas nao
+  aceitas="$(_ultimas_contagens | awk '$3 == "0" && $4 != "vazia" { x = $1; sub(/^[^ ]+ [^ ]+ [^ ]+ /, "")
+    if ($0 == "fatia") $0 = "fatia vazia, há outras com teste"; printf "%s%s (%s)", (k++ ? ", " : ""), x, $0 }')"
+  nao="$(_ultimas_contagens | awk '$4 == "nao-contada" { printf "%s%s", (k++ ? ", " : ""), $1 }')"
+  [ -z "$aceitas" ] || echo "AVISO: sem teste executado, sem reprovar: $aceitas"
+  [ -z "$nao" ] || echo "AVISO: não consegui contar os testes destas etapas pela saída; confira se elas rodaram teste: $nao. Etapa que não é de teste: declare em SUITE_ETAPAS_SEM_TESTE."
 }
 
 # _parar_na_falha <etapa>: na checagem, a etapa vermelha é repetida uma vez (teste instável) e, se seguir vermelha,
@@ -814,7 +1009,11 @@ _repetir_uma_vez() {
     # Só vale a repetição que de fato rodou o teste (#188): a saída dela, ou o log da fila que ela aponta, cita o
     # arquivo. Comando que sai 0 sem rodar nada (configuração que não inclui o arquivo, passWithNoTests) não prova.
     arq="${t%%:*}"; arq="${arq##*/}"
-    log_fila="$(sed -n 's/.*log: \([^)]*\)).*/\1/p' "$saida" | tail -1)"
+    log_fila="$(_log_da_fila <"$saida")"
+    # O vitest sem arquivo a rodar também o cita ("filter: <arquivo>"): contagem zero não prova (#206).
+    if [ "$(_contar_testes <"$saida")" = 0 ]; then
+      echo "repetir $nome: a repetição de $t saiu 0 sem executar nenhum teste; segue vermelha" >>"$LOG"; ok=0; break
+    fi
     if ! grep -qF -- "$arq" "$saida" && ! { [ -n "$log_fila" ] && grep -qF -- "$arq" "$log_fila" 2>/dev/null; }; then
       echo "repetir $nome: a repetição saiu 0 sem mostrar $t (não rodou o teste?); segue vermelha" >>"$LOG"; ok=0; break
     fi
@@ -948,6 +1147,7 @@ _apontar_falhas() {
   local nome; local -a nomes
   IFS=',' read -r -a nomes <<<"$1"
   for nome in "${nomes[@]}"; do
+    _ultimas_contagens | grep -q "^$nome [^ ]* 0 vazia$" && echo "  $nome: nenhum teste executado"
     [ -s "$LOG.falhas/$nome.log" ] && echo "  saída completa de $nome: $LOG.falhas/$nome.log"
     [ -d "$LOG.artefatos/$nome" ] && echo "  anexos de $nome: $LOG.artefatos/$nome"
   done
@@ -1027,7 +1227,7 @@ testes_alterados() {
   for f in "${arqs[@]}"; do COBERTOS["$f"]=1; done
   if ja_verde_aqui "$nome"; then echo "=== $nome (pulado: verde no mesmo commit)" >>"$LOG"; return 0; fi
   if pausada; then sair_pausada; fi
-  _rodar "$nome" "$perfil" "$@" "${arqs[@]}"
+  _VAZIA_OK="$SEM_AFETADO" _rodar "$nome" "$perfil" "$@" "${arqs[@]}"
 }
 
 # _so_faixa2 <nome> <perfil> <comando...>: roda só na faixa 2; pula se já verde neste commit.
@@ -1041,7 +1241,7 @@ _so_faixa2() {
 }
 # testes_afetados <nome> <perfil> <comando...>: na faixa 2, os testes afetados pelo código alterado, escolhidos pelo
 # comando ($SUITE_BASE_COMMIT é o commit mais antigo do estado). Para aceites, prefira aceites_afetados (Katatu#439).
-testes_afetados() { _so_faixa2 "$@"; }
+testes_afetados() { _VAZIA_OK="$SEM_AFETADO" _so_faixa2 "$@"; }
 # aceites_afetados <nome> <perfil> <comando...>: na faixa 2, <comando> seguido dos testes do SUITE_MAPA_ACEITE para o
 # código alterado. Algum arquivo fora do mapa (ou mapa vazio): <comando> sem arquivos, que roda todos. Área sem teste
 # no mapa: nada. O comando pode ser um script do projeto (ex.: separar os testes pesados e rodá-los um por vez).
@@ -1054,7 +1254,7 @@ aceites_afetados() {
       _NA_PROVA=1 _so_faixa2 "$nome" "$perfil" "$@"; return
     fi
     [ "${#TESTES_OBJETOS[@]}" -gt 0 ] || return 0
-    _NA_PROVA=1 _so_faixa2 "$nome" "$perfil" "$@" "${TESTES_OBJETOS[@]}"; return
+    _VAZIA_OK="$SEM_AFETADO" _NA_PROVA=1 _so_faixa2 "$nome" "$perfil" "$@" "${TESTES_OBJETOS[@]}"; return
   fi
   if [ "${CHECAGEM:-0}" = 1 ] && [ -n "$PROVA_TUDO" ]; then
     ja_verde_aqui "$nome" || echo "$nome: a cadeia da migração exige tudo ($PROVA_TUDO); rodam todos os aceites" >>"$LOG"
@@ -1071,7 +1271,7 @@ aceites_afetados() {
   mapfile -t testes < <({ for f in "${ALTERADOS_CODIGO[@]}"; do _specs_do_mapa "$f" SUITE_MAPA_ACEITE; done
     printf '%s\n' "${TESTES_OBJETOS[@]}"; } | sed '/^$/d' | sort -u)
   [ "${#testes[@]}" -gt 0 ] || return 0
-  _so_faixa2 "$nome" "$perfil" "$@" "${testes[@]}"
+  _VAZIA_OK="$SEM_AFETADO" _so_faixa2 "$nome" "$perfil" "$@" "${testes[@]}"
 }
 # e2e_afetados <nome> <perfil> <comando...>: na faixa 2, <comando> seguido das specs do SUITE_MAPA_E2E
 # para o código alterado. Sem spec no mapa, não faz nada.
@@ -1082,7 +1282,7 @@ e2e_afetados() {
     local nome="$1" perfil="$2" f; shift 2; local -a specs=()
     mapfile -t specs < <(for f in "${ALTERADOS_CODIGO[@]}"; do _specs_do_mapa "$f"; done | sed '/^$/d' | sort -u)
     [ "${#specs[@]}" -gt 0 ] || return 0
-    _so_faixa2 "$nome" "$perfil" "$@" "${specs[@]}"; return
+    _VAZIA_OK="$SEM_AFETADO" _so_faixa2 "$nome" "$perfil" "$@" "${specs[@]}"; return
   fi
   echo "=== $1 (todos os E2E rodam nas etapas deles: ${SUITE_ETAPAS_E2E-e2e-*})" >>"$LOG"
 }
@@ -1110,6 +1310,9 @@ fatias_paralelas() {
     if pausada; then pausou=1; break; fi
     ( _preparar_artefatos "$prefixo-$i"
       _executar "$prefixo-$i" "$funcao" "$i" "$n" >"$MOTOR_TMP/fatia-$i.log"; rc=$?
+      # Vazia, só se decide com as outras fatias (_conferir_fatias, no fim).
+      if [ "$rc" = 0 ]; then _conferir_vazia "$prefixo-$i" "$(_contar_testes <"$MOTOR_TMP/fatia-$i.log")" fatia
+      else echo "$prefixo-$i $COMMIT - falhou" >>"$LOG.testes"; fi
       registrar "$prefixo-$i" "$rc"; _guardar_falha "$prefixo-$i" "$rc" "$MOTOR_TMP/fatia-$i.log" ) &
     pids+=("$!"); fatias+=("$i")
   done
@@ -1123,12 +1326,14 @@ fatias_paralelas() {
 motor_finalizar() {
   # Teste instável: cada etapa vermelha repete uma vez os testes que falharam (a checagem já repetiu na hora).
   [ "${CHECAGEM:-0}" = 1 ] || _repetir_falhas
+  _conferir_fatias
   # .resumo: uma linha "nome: código" por pedaço, com o último resultado de cada um (juntando as rodadas), na ordem de execução.
   awk '{r[$1]=$2; if (!($1 in o)) {o[$1]=++k; nomes[k]=$1}} END {for (j=1; j<=k; j++) print nomes[j] ": " r[nomes[j]]}' "$ESTADO" >"$LOG.resumo"
   echo "log: $LOG"
   _avisar_lentos
   _alertas_orcamento
   cat "$LOG.resumo"
+  _avisar_contagem
   _avisar_instaveis
   _rodada >"$LOG.rodada"
   _registrar_falhas
@@ -1179,7 +1384,7 @@ _descartar_rodada() {
   local dir x
   dir="$(dirname "$LOG")"
   if [ -e "$dir/.suite-rodada" ]; then rm -rf -- "$dir"; echo "pasta apagada ($dir)"; return 0; fi
-  for x in "" .estado .pausar .resumo .tempos .medidas .lentos .rodada .dirigida .prova .dependentes .dependentes.erros .instaveis .repetidas; do
+  for x in "" .estado .pausar .resumo .tempos .medidas .lentos .rodada .dirigida .prova .dependentes .dependentes.erros .instaveis .repetidas .testes .fora-do-mapa; do
     rm -f -- "$LOG$x"
   done
   rm -rf -- "$LOG.arquivos" "$LOG.artefatos" "$LOG.falhas" "$LOG.checagem"
@@ -1240,6 +1445,7 @@ _rodada() {
        elif [ "${#falta[@]}" -eq 0 ]; then echo "completa (correção só em testes)"; else echo "parcial (${falta[*]})"; fi ;;
     2)
       [ "${#UNIDADE_APROVEITADA[@]}" -gt 0 ] && falta+=("etapas unitárias aproveitadas: ${UNIDADE_APROVEITADA[*]}")
+      [ "${#PESADA_APROVEITADA[@]}" -gt 0 ] && falta+=("etapas de tipos, lint ou build aproveitadas: ${PESADA_APROVEITADA[*]}")
       _verde_neste_commit fluxos-criticos || falta+=("fluxos críticos não passaram neste commit")
       _todas_verdes_aqui "${SUITE_ETAPAS_E2E-e2e-*}" || falta+=("nem todos os E2E rodaram verdes neste commit")
       if [ "${#MIGRACOES[@]}" -gt 0 ]; then

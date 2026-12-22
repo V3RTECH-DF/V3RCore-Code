@@ -92,7 +92,7 @@ Quando chegar o retorno de um produto: registre na issue de adoção e, publicad
 ## Comandos úteis
 
 - `fila-testes --nome v3rcore -- composer check` (em `Code/`): lint, análise, testes PHP e JS.
-- `Code/bin/suite-completa.sh /mnt/trabalho/Projetos/V3RTECH/V3RCore/Code`: suíte completa, com os 7 pedaços, incluindo o Front.
+- `Code/bin/suite-completa.sh /mnt/trabalho/Projetos/V3RTECH/V3RCore/Code`: suíte completa (motor 1.12.1), com os 7 pedaços, incluindo o Front. A rodada verde se apaga sozinha; `SUITE_DESCARTAR_VERDE=0` guarda o log e a contagem (869 testes em 22/12).
 - Publicar a biblioteca: `Code/bin/bump-version.sh <v>`, depois commit, `git tag -a vX`, `./sync-all.sh -c --yes` e `./sync-all.sh -t --yes`.
 - Publicar o pacote de tela (`Front/`): `npm version <v> --no-git-tag-version --ignore-scripts`, depois CHANGELOG, commit, tag anotada e `./sync-all.sh -f --yes`, que anexa o `.tgz` sem `prepare`. Para o `npm ci` nesta máquina: `npm ci --ignore-scripts && npm install --no-save --ignore-scripts @rolldown/binding-linux-x64-gnu@1.2.7`.
 - Publicar a v3r-release: escrever VERSION, `examples/release.config.sh` e a entrada do changelog, commitar e rodar `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential' projeto/bin/publicar.sh --sem-subir-versao`. Suíte: `tests/run-tests.sh`.
