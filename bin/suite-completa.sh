@@ -6,7 +6,7 @@
 # Objetivo: Suíte completa do projeto em pedaços, sem parar na primeira falha,
 #           com pausa e retomada (v3rtech-scripts#161). Este arquivo só define a
 #           LISTA de pedaços; o motor (estado, retomada, pausa, resumo) é o
-#           suite-motor.sh, cópia idêntica do modelo da casa.
+#           motor central da casa (suite-casa), sem cópia aqui.
 # Autor: V3RTECH Tecnologia, Consultoria e Inovação
 # Website: https://v3rtech.com.br/
 # ==============================================================================
@@ -75,8 +75,12 @@ set -uo pipefail
 
 # Cada pedaço entra na fila-testes com o perfil dele; 0 roda direto.
 export FILA_POR_ETAPA="${FILA_POR_ETAPA:-1}"
-# shellcheck source=suite-motor.sh
-source "$(dirname "${BASH_SOURCE[0]}")/suite-motor.sh"
+# Motor central da suíte (v3rtech-scripts#209). "1" é a versão maior; para travar uma: SUITE_MOTOR="1.14.0 motivo".
+SUITE_MOTOR="1"
+SUITE_ARQUIVO="${BASH_SOURCE[0]}"
+# shellcheck disable=SC1090
+MOTOR_DA_SUITE="$(suite-casa motor "$SUITE_MOTOR" "$@")" && source "$MOTOR_DA_SUITE" || {
+  echo "ERRO: sem o motor central da suíte, nada rodou. O comando suite-casa fica na pasta utils/ da cópia publicada do v3rtech-scripts, que tem de estar no PATH." >&2; exit 2; }
 motor_args "$@"
 if [ "${SUITE_MODELO:-0}" = 1 ]; then
   echo "ERRO: bin/suite-completa.sh ainda é o modelo da casa: defina os pedaços deste projeto e apague SUITE_MODELO=1" >&2
@@ -162,6 +166,8 @@ SUITE_ANTECIPAR="${SUITE_ANTECIPAR:-1}"
 # arquivo, ou passWithNoTests, sai 0 sem rodar e deixa a etapa vermelha.
 # Checagem antes de toda rodada completa nova (ex.: a última tag): vazio ou 0 desliga (#195).
 SUITE_CHECAGEM_ANTES="${SUITE_CHECAGEM_ANTES:-}"
+# O Front é outro repositório e tem etapas aqui: mudou lá, a rodada não vale mais.
+SUITE_REPOS_VIZINHOS="${SUITE_REPOS_VIZINHOS:-../Front}"
 # Etapa que termina bem sem executar teste sai vermelha (motor 1.12.0). As de perfil
 # pesado não se contam; outra que não seja de teste entra em SUITE_ETAPAS_SEM_TESTE.
 SUITE_ETAPAS_SEM_TESTE="${SUITE_ETAPAS_SEM_TESTE-tipos* lint* build* typecheck*}"
