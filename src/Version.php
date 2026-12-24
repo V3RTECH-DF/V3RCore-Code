@@ -29,5 +29,5 @@ final class Version {
 	/**
 	 * Versão semântica publicada, escrita pelo bump. Nunca vazia.
 	 */
-	public const CURRENT = '0.30.1';
+	public const CURRENT = '0.31.0';
 }

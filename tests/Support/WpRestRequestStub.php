@@ -41,5 +41,39 @@ if ( ! class_exists( 'WP_REST_Request' ) ) {
 		public function get_header( string $key ) {
 			return $this->headers[ strtolower( $key ) ] ?? null;
 		}
+
+		/** @var array<string, mixed>|null */
+		private $jsonParams;
+
+		/** @var array<string, mixed> */
+		private $bodyParams = array();
+
+		/**
+		 * @param array<string, mixed> $params
+		 */
+		public function set_json_params( array $params ): void {
+			$this->jsonParams = $params;
+		}
+
+		/**
+		 * @return array<string, mixed>|null
+		 */
+		public function get_json_params() {
+			return $this->jsonParams;
+		}
+
+		/**
+		 * @param array<string, mixed> $params
+		 */
+		public function set_body_params( array $params ): void {
+			$this->bodyParams = $params;
+		}
+
+		/**
+		 * @return array<string, mixed>
+		 */
+		public function get_body_params(): array {
+			return $this->bodyParams;
+		}
 	}
 }

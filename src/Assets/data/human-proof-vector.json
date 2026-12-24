@@ -1,0 +1,13 @@
+{
+    "origem": "Gerado por packages/servidor/dist/prova-humana.js da V3RLib (issue 153). Segredo fictício, só de teste.",
+    "segredo": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+    "finalidade": "vetor-comum",
+    "agora": 1800000000000,
+    "desafio": {
+        "desafio": "eyJ2IjoxLCJuIjoicm1nWkJNTGxCYTBRZjdmZVJIekNMdyIsImYiOiJ2ZXRvci1jb211bSIsImQiOjEyLCJlIjoxODAwMDAwMTIwMDAwfQ.UTtka7RSxBKf7XoKBlCMZKdgqr674XAQM-Oy5KlljDY",
+        "dificuldade": 12,
+        "expiraEm": 1800000120000,
+        "algoritmo": "sha256"
+    },
+    "prova": "eyJ2IjoxLCJuIjoicm1nWkJNTGxCYTBRZjdmZVJIekNMdyIsImYiOiJ2ZXRvci1jb211bSIsImQiOjEyLCJlIjoxODAwMDAwMTIwMDAwfQ.UTtka7RSxBKf7XoKBlCMZKdgqr674XAQM-Oy5KlljDY:2313"
+}

@@ -171,3 +171,8 @@ require_once __DIR__ . '/Support/DoingItWrongStub.php';
 // (v3rtech-scripts#32) sem WordPress carregado. Ver o docblock do próprio
 // arquivo.
 require_once __DIR__ . '/Support/FileDataFunctionStubs.php';
+
+// Verificação contra robô (V3RCore-Code#68): resposta REST e funções de
+// marcação do formulário.
+require_once __DIR__ . '/Support/WpRestResponseStub.php';
+require_once __DIR__ . '/Support/HumanProofFunctionStubs.php';

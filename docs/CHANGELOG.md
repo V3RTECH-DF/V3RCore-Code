@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.31.0] — 2026-12-24
+
+### Adicionado
+- **Verificação contra robô em formulário público, sem serviço de terceiros**
+  (V3RCore-Code#69). O navegador do visitante resolve um pequeno cálculo antes
+  de enviar o formulário; nenhum dado dele sai do site, ao contrário do
+  Turnstile. Cada prova vale uma vez, mesmo com cache, e com o banco fora o
+  envio é recusado em vez de passar. Funciona em formulário montado em PHP
+  (script pronto da biblioteca) e em tela React (`@v3rtech/v3r-front` 0.11.0).
+  Exige HTTPS no site: sem o cadeado, o navegador não faz a verificação e o
+  envio não sai. Cópia fiel da V3RLib (§45), com o mesmo formato.
+
 ## [0.30.1] — 2026-12-24
 
 ### Corrigido
