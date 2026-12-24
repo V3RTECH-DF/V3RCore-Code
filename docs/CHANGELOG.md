@@ -2,6 +2,29 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.36.0] — 2026-12-24
+
+### Corrigido
+- **PDF: texto copiado ou buscado sai igual ao digitado** (V3RCore-Code#73).
+  Palavras com "fi" e "fl" deixam de virar um caractere especial ao copiar ou
+  buscar no documento.
+- **PDF: a fonte do texto deixa de sair estreitada** quando o documento indica
+  uma lista de fontes alternativas.
+- **PDF: plugin com pacote muito menor.** O gerador precisa só da família DejaVu
+  Sans, e a receita de adoção passa a levar só ela: as fontes vão de 88 MB para
+  2,6 MB.
+
+### Adicionado
+- **PDF:** distância configurável do cabeçalho e do rodapé até a borda; nível
+  de correção do QR; consulta para saber se o gerador local está instalado; e
+  usuário e senha do Gotenberg sem HTTPS aceitos também na configuração salva,
+  quando o site autorizar explicitamente.
+
+### Atenção ao atualizar
+- Documento que usa a fonte genérica `sans-serif` passa a sair em DejaVu Sans
+  normal, cerca de 10% mais larga do que a versão estreita usada até aqui:
+  confira a paginação.
+
 ## [0.35.0] — 2026-12-24
 
 ### Adicionado
