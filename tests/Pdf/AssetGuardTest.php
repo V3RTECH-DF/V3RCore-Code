@@ -46,7 +46,6 @@ final class AssetGuardTest extends PdfTestCase {
 			'subindo pela URL'       => array( '<img src="https://site.example/uploads/%2e%2e/fora.png">' ),
 			'URL parecida'           => array( '<img src="https://site.example/uploads.mal.example/logo.png">' ),
 			'arquivo que não é foto' => array( '<img src="nota.txt">' ),
-			'arquivo ausente'        => array( '<img src="sumiu.png">' ),
 			'fundo de tabela'        => array( '<td background="http://mal.example/x.png">' ),
 			'css no atributo'        => array( '<div style="background:url(http://mal.example/x.png)">' ),
 			'css no bloco'           => array( '<style>body{background:url("http://mal.example/x.png")}</style>' ),
@@ -66,6 +65,28 @@ final class AssetGuardTest extends PdfTestCase {
 	public function test_refuses( string $html ): void {
 		$this->expectException( PdfAssetException::class );
 		$this->guard()->process( str_replace( '{dir}', $this->dir, $html ) );
+	}
+
+	/**
+	 * Logo apagada ou grande demais não pode impedir o recibo: sai em branco e
+	 * vai para o log. Recurso proibido continua recusado (ver `refused`).
+	 */
+	public function test_missing_or_oversized_local_file_renders_blank_and_logs(): void {
+		$log   = $this->dir . '/php.log';
+		$antes = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- desviado só durante o teste, para ler o log.
+		$this->write( 'assets/grande.png', $this->png( 4, 4 ) . str_repeat( "\0", 5242881 ) );
+
+		try {
+			$html = $this->guard()->process( '<p>Recibo</p><img src="sumiu.png"><img src="grande.png">' );
+		} finally {
+			ini_set( 'error_log', (string) $antes ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- restaura o destino original.
+		}
+
+		$this->assertStringContainsString( '<p>Recibo</p>', $html );
+		$this->assertSame( 2, substr_count( $html, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ' ) );
+		$logged = (string) file_get_contents( $log );
+		$this->assertStringContainsString( "arquivo não encontrado: 'sumiu.png'", $logged );
+		$this->assertStringContainsString( "arquivo acima de 5 MB: 'grande.png'", $logged );
 	}
 
 	public function test_external_url_is_named_as_such_without_being_fetched(): void {

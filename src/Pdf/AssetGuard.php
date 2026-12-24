@@ -23,6 +23,9 @@ final class AssetGuard {
 
 	private const MAX_BYTES = 5242880;
 
+	/** PNG 1x1 transparente: ocupa o lugar do recurso ausente sem quebrar o leiaute. */
+	private const BLANK_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 	/** Marcas que carregam documento ou arquivo de fora: recusadas por inteiro. */
 	private const FORBIDDEN_TAGS = array( 'annotation', 'applet', 'base', 'embed', 'frame', 'iframe', 'link', 'object' );
 
@@ -271,7 +274,17 @@ final class AssetGuard {
 			return $this->toDataUri( $this->decodeDataUri( $ref ), $allowFont, 'data:' );
 		}
 
-		return $this->toDataUri( $this->readLocal( $ref ), $allowFont, $ref );
+		try {
+			$bytes = $this->readLocal( $ref );
+		} catch ( PdfMissingAssetException $missing ) {
+			// Logo apagada ou grande demais não pode impedir o recibo de sair:
+			// o documento sai sem a imagem e o motivo vai para o log. Recurso
+			// externo ou fora das pastas declaradas continua recusado.
+			error_log( 'v3r-core PDF: ' . $missing->getMessage() . ' O documento saiu sem esse recurso.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			return self::BLANK_PIXEL;
+		}
+
+		return $this->toDataUri( $bytes, $allowFont, $ref );
 	}
 
 	private function decodeDataUri( string $uri ): string {
@@ -325,7 +338,7 @@ final class AssetGuard {
 		$real = null === $path ? false : realpath( $path );
 
 		if ( false === $real || ! is_file( $real ) ) {
-			throw new PdfAssetException( "PDF: arquivo não encontrado: '{$ref}'." );
+			throw new PdfMissingAssetException( "PDF: arquivo não encontrado: '{$ref}'." );
 		}
 
 		if ( ! $this->isAllowed( $real ) ) {
@@ -333,7 +346,7 @@ final class AssetGuard {
 		}
 
 		if ( filesize( $real ) > self::MAX_BYTES ) {
-			throw new PdfAssetException( "PDF: arquivo acima de 5 MB: '{$ref}'." );
+			throw new PdfMissingAssetException( "PDF: arquivo acima de 5 MB: '{$ref}'." );
 		}
 
 		return (string) file_get_contents( $real );

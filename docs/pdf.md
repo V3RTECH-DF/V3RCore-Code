@@ -83,11 +83,13 @@ Erros: `PdfAssetException` (o documento pede algo recusado), `PdfRenderException
   biblioteca **nunca faz requisição** para buscar recurso do documento; o mapa de
   URL só troca o prefixo pelo caminho no disco. Caminho relativo resolve contra a
   primeira pasta. Limite: 5 MB por arquivo.
+- Arquivo de pasta declarada que **sumiu ou passa de 5 MB** não impede o
+  documento: sai um espaço em branco no lugar e o motivo vai para o log (um
+  recibo não pode deixar de sair porque alguém apagou a logo).
 - Recusados com erro (nunca descartados em silêncio): URL externa, arquivo fora
-  das pastas (inclusive por `..` ou atalho), arquivo ausente ou que não é imagem,
+  das pastas (inclusive por `..` ou atalho), arquivo que não é imagem,
   `iframe`, `object`, `embed`, `link`, `base`, `@import`, redirecionamento por
   `meta`. `srcset` e `script` são removidos. Link (`<a href>`) passa.
-- Logotipo opcional: confira com `is_file()` antes de colocar no HTML.
 - Em PDF/A, PNG/GIF/WebP transparente é achatado contra branco (precisa de GD).
 - Escapar o dado que entra no HTML continua sendo do plugin (`esc_html`).
 
