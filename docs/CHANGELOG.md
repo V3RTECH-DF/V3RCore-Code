@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.36.1] — 2026-12-24
+
+### Segurança
+- **PDF: texto digitado por terceiros não consegue mais puxar arquivos do
+  servidor para dentro do documento** (V3RCore-Code#75). Um nome, legenda ou
+  descrição escrito de certo jeito fazia o gerador local carregar imagem ou
+  folha de estilo do servidor que não estava nas pastas permitidas. Atualize
+  todo plugin que gera PDF pela biblioteca.
+
+### Alterado
+- **PDF:** sumário e índice automáticos do gerador local (`toc`,
+  `tocpagebreak`, `indexinsert`) passam a ser recusados. Em atributos e logo
+  após `@import`, o texto pode sair com espaço fixo ou apóstrofo curvo no lugar
+  do comum.
+
 ## [0.36.0] — 2026-12-24
 
 ### Corrigido
