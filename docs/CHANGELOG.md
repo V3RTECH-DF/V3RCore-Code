@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.34.0] — 2026-12-24
+
+### Adicionado
+- **Registro de auditoria da família** (V3RCore-Code#72). O plugin registra
+  quem fez o quê, em qual item e quando (em UTC), com o antes e o depois, a
+  partir de uma lista de ações que ele mesmo declara. O IP e o navegador só são
+  gravados nas ações declaradas como prova (o aceite de uma proposta, por
+  exemplo) e são apagados depois de 180 dias, sem apagar o registro. Não há
+  como alterar nem excluir registros: só a rotina de retenção mexe neles. Traz
+  consulta com filtros e paginação, para a tela do plugin, e exportação em
+  planilha CSV, que também fica registrada. Conferido no WordPress local
+  com MariaDB.
+
 ## [0.33.0] — 2026-12-24
 
 ### Adicionado
