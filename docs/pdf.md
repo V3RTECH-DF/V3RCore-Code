@@ -137,7 +137,13 @@ Erros: `PdfAssetException` (o documento pede algo recusado), `PdfRenderException
 - Recusados com erro (nunca descartados em silêncio): URL externa, arquivo fora
   das pastas (inclusive por `..` ou atalho), arquivo que não é imagem,
   `iframe`, `object`, `embed`, `link`, `base`, `@import`, redirecionamento por
-  `meta`. `srcset` e `script` são removidos. Link (`<a href>`) passa.
+  `meta` e as marcas da mPDF `toc`, `tocpagebreak` e `indexinsert` (montam HTML a
+  partir de texto). `srcset` e `script` são removidos. Link (`<a href>`) passa,
+  com espaço, aspas, `\` e `$` codificados no destino.
+- A mPDF relê o HTML por expressões regulares (V3RCore-Code#75). Para que texto
+  digitado não vire atributo nem folha de estilo, o espaço antes de `nome=` em
+  atributo e o espaço depois de `@import` saem como espaço fixo (U+00A0), e o
+  apóstrofo logo depois de `=` em atributo sai curvo.
 - Em PDF/A, PNG/GIF/WebP transparente é achatado contra branco (precisa de GD).
 - Escapar o dado que entra no HTML continua sendo do plugin (`esc_html`).
 

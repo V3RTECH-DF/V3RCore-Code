@@ -16,8 +16,10 @@ namespace V3R\Core\Pdf;
  * de arquivo do servidor nem requisição saindo dele.
  *
  * Cada marca é reescrita em forma canônica (atributos entre aspas duplas), para
- * o motor não ler coisa diferente do que foi conferido aqui. Link (`<a href>`)
- * não carrega nada e passa como está.
+ * o motor não ler coisa diferente do que foi conferido aqui. Aspas duplas não
+ * bastam para a mPDF, que relê o HTML por expressões regulares (ver
+ * `neutralize()`, V3RCore-Code#75). Link (`<a href>`) não carrega nada: o
+ * destino só tem codificado o que abriria outro atributo.
  */
 final class AssetGuard {
 
@@ -26,8 +28,12 @@ final class AssetGuard {
 	/** PNG 1x1 transparente: ocupa o lugar do recurso ausente sem quebrar o leiaute. */
 	private const BLANK_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
-	/** Marcas que carregam documento ou arquivo de fora: recusadas por inteiro. */
-	private const FORBIDDEN_TAGS = array( 'annotation', 'applet', 'base', 'embed', 'frame', 'iframe', 'link', 'object' );
+	/**
+	 * Marcas que carregam documento ou arquivo de fora: recusadas por inteiro.
+	 * `toc`, `tocpagebreak` e `indexinsert` são da mPDF e montam HTML a partir
+	 * de texto (atributo ou título), que sairia desta conferência.
+	 */
+	private const FORBIDDEN_TAGS = array( 'annotation', 'applet', 'base', 'embed', 'frame', 'iframe', 'indexinsert', 'link', 'object', 'toc', 'tocpagebreak' );
 
 	/** @var PdfDocument */
 	private $document;
@@ -44,7 +50,8 @@ final class AssetGuard {
 			throw new PdfAssetException( 'PDF: o HTML precisa estar em UTF-8.' );
 		}
 
-		$html   = str_replace( "\0", '', $html );
+		// A mPDF apaga `\r` e `\f`, o que emendaria um nome partido depois da conferência.
+		$html   = str_replace( array( "\0", "\r\n", "\r", "\f" ), array( '', "\n", "\n", ' ' ), $html );
 		$out    = '';
 		$offset = 0;
 		$length = strlen( $html );
@@ -107,7 +114,11 @@ final class AssetGuard {
 			}
 		}
 
-		return $out . substr( $html, min( $offset, $length ) );
+		$out .= substr( $html, min( $offset, $length ) );
+
+		// A mPDF carrega o CSS de `@import x.css` achado em qualquer lugar do HTML,
+		// inclusive no texto: o espaço fixo desfaz a chamada sem mudar o que se lê.
+		return (string) preg_replace( '~(@import) ~i', "$1\u{00A0}", $out );
 	}
 
 	/**
@@ -195,18 +206,56 @@ final class AssetGuard {
 
 			$isLink = 'a' === $lower || 'area' === $lower;
 
-			if ( 'style' === $key ) {
+			if ( $isLink && ( 'href' === $key || 'xlink:href' === $key ) ) {
+				$value = htmlspecialchars( $this->encodeLink( $decoded ), ENT_QUOTES, 'UTF-8' );
+			} elseif ( 'style' === $key ) {
 				$value = htmlspecialchars( $this->processCss( $decoded ), ENT_QUOTES, 'UTF-8' );
-			} elseif ( 'src' === $key || 'background' === $key || 'poster' === $key || ( ! $isLink && ( 'href' === $key || 'xlink:href' === $key ) ) ) {
+			} elseif ( 'src' === $key || 'background' === $key || 'poster' === $key || 'href' === $key || 'xlink:href' === $key ) {
 				$value = htmlspecialchars( $this->resolve( $decoded, false ), ENT_QUOTES, 'UTF-8' );
 			} else {
 				$value = str_replace( array( '"', '<', '>' ), array( '&quot;', '&lt;', '&gt;' ), $value );
+			}
+
+			$value = $this->neutralize( $value );
+
+			// A mPDF usa os atributos de <pre> e <textarea> como texto de troca de um
+			// preg_replace: `$2` ali vira o conteúdo da marca, com tudo o que tiver.
+			if ( 0 === strncmp( $lower, 'pre', 3 ) || 0 === strncmp( $lower, 'textarea', 8 ) ) {
+				$value = str_replace( array( '$', '\\' ), array( '&#36;', '&#92;' ), $value );
 			}
 
 			$tag .= ' ' . $attr[0] . '="' . $value . '"';
 		}
 
 		return $tag . '>';
+	}
+
+	/**
+	 * Valor entre aspas duplas que a mPDF não releia como outro atributo. Ela só
+	 * cria aspas novas em dois casos (`Mpdf::WriteHTML()`, na leitura da marca):
+	 * `='…'` e ` nome=valor`. O espaço antes de `nome=` vira espaço fixo e o
+	 * apóstrofo depois de `=` vira apóstrofo curvo: o texto continua legível sem
+	 * depender de entidade, que ela não decodifica em todo atributo.
+	 */
+	private function neutralize( string $value ): string {
+		$value = (string) preg_replace( '~[ \t\n]++(?=\w++=)~', "\u{00A0}", $value );
+
+		return str_replace( "='", "=\u{2019}", $value );
+	}
+
+	/**
+	 * Destino de link: codifica só espaço, controle, aspas, `<`, `>`, `\` e `$`
+	 * (a mPDF decodifica `&quot;` de volta dentro da marca e usa o destino como
+	 * texto de troca de um preg_replace). `?a=1&b=2` passa igual.
+	 */
+	private function encodeLink( string $url ): string {
+		return (string) preg_replace_callback(
+			'~[\x00-\x20"\'<>\\\\$]~',
+			static function ( array $found ): string {
+				return rawurlencode( $found[0] );
+			},
+			trim( $url )
+		);
 	}
 
 	private function processCss( string $css ): string {
@@ -235,7 +284,9 @@ final class AssetGuard {
 			throw new PdfAssetException( 'PDF: não foi possível conferir o CSS do documento.' );
 		}
 
-		return str_ireplace( '</style', '<\/style', $result );
+		// Nenhum `<` sai cru de <style>: em cabeçalho e rodapé a mPDF não retira o
+		// bloco antes de procurar marcas, e `content:"<img …>"` viraria imagem.
+		return str_replace( '<', '\\3C ', $result );
 	}
 
 	private function countLoaders( string $css ): int {
