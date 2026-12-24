@@ -39,6 +39,24 @@ final class PdfInspector {
 		return 1 === preg_match( '~^' . preg_quote( $field, '~' ) . ':\s*(.*)$~m', $this->run( 'pdfinfo -enc UTF-8' ), $found ) ? trim( $found[1] ) : '';
 	}
 
+	/** @return array<int,string> Nomes das fontes embutidas, sem o prefixo do subconjunto. */
+	public function fontNames(): array {
+		$names = array();
+
+		foreach ( array_slice( explode( "\n", trim( $this->run( 'pdffonts' ) ) ), 2 ) as $line ) {
+			$names[] = (string) preg_replace( '~^[A-Z]{6}\+~', '', (string) strtok( $line, ' ' ) );
+		}
+
+		return array_values( array_unique( $names ) );
+	}
+
+	/** Distância, em pontos, do topo da primeira página até a palavra. */
+	public function wordTop( string $word ): float {
+		preg_match( '~yMin="([\d.]+)"[^>]*>' . preg_quote( $word, '~' ) . '</word>~', $this->run( 'pdftotext -bbox', '-' ), $found );
+
+		return (float) ( $found[1] ?? -1000 );
+	}
+
 	/** Há fonte no arquivo, e todas estão embutidas. */
 	public function fontsAreEmbedded(): bool {
 		$lines = array_slice( explode( "\n", trim( $this->run( 'pdffonts' ) ) ), 2 );

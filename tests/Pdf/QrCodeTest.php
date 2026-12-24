@@ -20,10 +20,14 @@ final class QrCodeTest extends PdfTestCase {
 		// phpcs:enable
 	}
 
-	public function test_qr_is_readable_in_the_printed_page(): void {
+	private function requireZbar(): void {
 		if ( '' === trim( (string) shell_exec( 'command -v zbarimg' ) ) ) { // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- só em teste.
 			$this->markTestSkipped( 'Sem zbarimg para ler o QR.' );
 		}
+	}
+
+	public function test_qr_is_readable_in_the_printed_page(): void {
+		$this->requireZbar();
 
 		$uri = ( new QrCode( 'chillerlan\\QRCode\\QRCode' ) )->dataUri( 'https://site.example/v/AB12' );
 		$pdf = $this->mpdf()->render( ( new PdfDocument( '<img src="' . $uri . '" style="width:30mm">' ) )->withPdfA() );
@@ -63,5 +67,74 @@ final class QrCodeTest extends PdfTestCase {
 		$this->expectException( PdfRenderException::class );
 
 		( new QrCode( 'Nada\\QRCode' ) )->dataUri( 'x' );
+	}
+
+	/** @return array<string,array{0:string}> */
+	public static function levels(): array {
+		return array(
+			'L' => array( 'L' ),
+			'M' => array( 'M' ),
+			'Q' => array( 'Q' ),
+			'H' => array( 'H' ),
+		);
+	}
+
+	/** Lê o nível gravado no próprio símbolo impresso no PDF. */
+	private function printedLevel( string $uri ): int {
+		$this->requireZbar();
+		$pdf = $this->mpdf()->render( new PdfDocument( '<img src="' . $uri . '" style="width:40mm">' ) );
+		$this->assertSame( 'https://site.example/v/AB12', self::decode( $pdf, $this->dir ) );
+
+		$png = (string) base64_decode( (string) substr( $uri, 22 ), true );
+		// Sem zona de silêncio própria no PNG: acrescenta a margem para o leitor.
+		$code = imagecreatefromstring( $png );
+		$this->assertNotFalse( $code );
+		$canvas = imagecreatetruecolor( imagesx( $code ) + 64, imagesy( $code ) + 64 );
+		$this->assertNotFalse( $canvas );
+		imagefill( $canvas, 0, 0, 0xFFFFFF );
+		imagecopy( $canvas, $code, 32, 32, 0, 0, imagesx( $code ), imagesy( $code ) );
+		ob_start();
+		imagepng( $canvas );
+
+		$read = ( new \chillerlan\QRCode\QRCode() )->readFromBlob( (string) ob_get_clean() );
+
+		return $read->eccLevel->getLevel();
+	}
+
+	/**
+	 * @dataProvider levels
+	 */
+	public function test_requested_error_correction_level_is_the_printed_one( string $level ): void {
+		$uri = ( new QrCode( 'chillerlan\\QRCode\\QRCode' ) )->dataUri( 'https://site.example/v/AB12', 8, $level );
+
+		$this->assertSame( constant( \chillerlan\QRCode\Common\EccLevel::class . '::' . $level ), $this->printedLevel( $uri ) );
+	}
+
+	public function test_without_a_level_the_library_default_and_the_factory_choice_are_kept(): void {
+		$qr   = new QrCode( 'chillerlan\\QRCode\\QRCode' );
+		$text = 'https://site.example/v/AB12';
+
+		$this->assertSame( $qr->dataUri( $text, 8, 'L' ), $qr->dataUri( $text ) );
+
+		// Objeto reaproveitado pela fábrica: o nível pedido numa chamada não fica nele.
+		$options    = new \chillerlan\QRCode\QROptions( array( 'eccLevel' => \chillerlan\QRCode\Common\EccLevel::H ) );
+		$shared     = new \chillerlan\QRCode\QRCode( $options );
+		$factory    = static function () use ( $shared ): object {
+			$shared->clearSegments();
+
+			return $shared;
+		};
+		$configured = new QrCode( $factory );
+		$high       = $qr->dataUri( $text, 8, 'H' );
+
+		$this->assertSame( $high, $configured->dataUri( $text ) );
+		$this->assertNotSame( $high, $configured->dataUri( $text, 8, 'L' ) );
+		$this->assertSame( $high, $configured->dataUri( $text ) );
+	}
+
+	public function test_unknown_level_is_refused(): void {
+		$this->expectException( \InvalidArgumentException::class );
+
+		( new QrCode( 'chillerlan\\QRCode\\QRCode' ) )->dataUri( 'x', 8, 'Z' );
 	}
 }

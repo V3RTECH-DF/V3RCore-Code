@@ -101,4 +101,117 @@ final class MpdfEngineTest extends PdfTestCase {
 
 		$this->mpdf()->render( ( new PdfDocument( '<p>x</p>' ) )->withHeader( '<img src="http://mal.example/x.png">' ) );
 	}
+
+	/** As formas de pedir DejaVu Sans que caíam na condensada. */
+	public function test_font_list_with_dejavu_sans_embeds_the_regular_width(): void {
+		$cases = array(
+			'<p style="font-family: \'DejaVu Sans, Arial, sans-serif\'">Ação</p>',
+			'<style>p{font-family: DejaVu Sans, Arial, sans-serif}</style><p>Ação</p>',
+			'<table><tr><td style="font-family: sans-serif">Ação</td></tr></table>',
+			'<p style="font-family: Arial">Ação</p>',
+		);
+
+		foreach ( $cases as $html ) {
+			$fonts = $this->inspect( $this->mpdf()->render( new PdfDocument( $html ) ) )->fontNames();
+
+			$this->assertContains( 'DejaVuSans', $fonts, $html );
+			$this->assertNotContains( 'DejaVuSansCondensed', $fonts, $html );
+		}
+	}
+
+	public function test_plugin_can_still_choose_the_sans_list(): void {
+		$engine = new MpdfEngine( 'Mpdf\\Mpdf', $this->dir . '/tmp', array( 'sans_fonts' => array( 'dejavusanscondensed', 'sans-serif' ) ) );
+		$fonts  = $this->inspect( $engine->render( new PdfDocument( '<p style="font-family: sans-serif">x</p>' ) ) )->fontNames();
+
+		$this->assertContains( 'DejaVuSansCondensed', $fonts );
+	}
+
+	/** Tabela, cabeçalho e rodapé não herdam o CSS do corpo: a correção não pode depender dele. */
+	public function test_text_is_extracted_without_ligatures_everywhere(): void {
+		$words    = 'Sofia, flor, fique, ffi ffl';
+		$document = ( new PdfDocument( "<p>P {$words} <b>{$words}</b> <i>{$words}</i> <b><i>{$words}</i></b></p><table><tr><th>TH {$words}</th><td>TD {$words}</td></tr></table><p style=\"font-family: monospace\">M {$words}</p>" ) )
+			->withHeader( "<div>H {$words}</div>" )
+			->withFooter( "<table><tr><td>F {$words}</td></tr></table>" );
+
+		foreach ( array( $document, $document->withPdfA()->withBaseStyle( false ) ) as $case ) {
+			$text = $this->inspect( $this->mpdf()->render( $case ) )->text();
+
+			$this->assertDoesNotMatchRegularExpression( '~[\x{FB00}-\x{FB04}]~u', $text );
+			$this->assertSame( 9, substr_count( (string) preg_replace( '~\s+~', ' ', $text ), $words ), $text );
+		}
+	}
+
+	public function test_header_and_footer_distance_moves_both_bands(): void {
+		$document = ( new PdfDocument( '<p>corpo</p>' ) )->withHeader( '<div>TOPO</div>' )->withFooter( '<div>BASE</div>' );
+		$default  = $this->inspect( $this->mpdf()->render( $document ) );
+		$moved    = $this->inspect( $this->mpdf()->render( $document->withHeaderFooterDistance( 8, 10 ) ) );
+		$mm       = 72 / 25.4;
+
+		$this->assertEqualsWithDelta( 3 * $mm, $moved->wordTop( 'TOPO' ) - $default->wordTop( 'TOPO' ), 0.5 );
+		$this->assertEqualsWithDelta( 5 * $mm, $default->wordTop( 'BASE' ) - $moved->wordTop( 'BASE' ), 0.5 );
+	}
+
+	public function test_availability_is_answered_without_rendering(): void {
+		$this->assertTrue( $this->mpdf()->isAvailable() );
+		$this->assertTrue(
+			( new MpdfEngine(
+				static function (): object {
+					throw new \LogicException( 'a consulta não constrói o motor' );
+				},
+				$this->dir . '/tmp'
+			) )->isAvailable()
+		);
+		$this->assertFalse( ( new MpdfEngine( 'Nada\\Mpdf\\Inexistente', $this->dir . '/tmp' ) )->isAvailable() );
+	}
+
+	// phpcs:disable WordPress.WP.AlternativeFunctions -- só em teste.
+
+	/** @return array<int,string> Arquivos de ttfonts/ que o bloco do Strauss em docs/pdf.md manda empacotar. */
+	private static function documentedFontFiles(): array {
+		preg_match_all( '~"ttfonts/([^"]+)"~', (string) file_get_contents( dirname( __DIR__, 2 ) . '/docs/pdf.md' ), $found );
+
+		return $found[1];
+	}
+
+	public function test_documented_minimal_font_set_is_enough(): void {
+		$files = self::documentedFontFiles();
+		$this->assertNotEmpty( $files, 'docs/pdf.md não lista arquivos de ttfonts/' );
+
+		$source = dirname( __DIR__, 2 ) . '/vendor/mpdf/mpdf/ttfonts/';
+		mkdir( $this->dir . '/assets/ttfonts' );
+
+		foreach ( $files as $file ) {
+			copy( $source . $file, $this->dir . '/assets/ttfonts/' . $file );
+		}
+
+		$html = '<p>Ação <b>coração</b> <i>informação</i> <b><i>João</i></b></p>'
+			. '<p style="font-family: serif"><b>serifa</b></p><p><code>codigo</code> <tt>fixa</tt></p>'
+			. '<p style="font-family: dejavusanscondensed">condensada</p><p style="font-family: garuda">outra</p>'
+			. '<p>ausente 漢 𠀋 😀 fim</p><barcode code="12345" type="C39" />';
+
+		// Com e sem a fonte de reserva da mPDF, que um plugin pode ligar.
+		foreach ( array( false, true ) as $substitutions ) {
+			$engine = new MpdfEngine(
+				'Mpdf\\Mpdf',
+				$this->dir . '/tmp' . (int) $substitutions,
+				array(
+					'fontDir'          => array( $this->dir . '/assets/ttfonts' ),
+					'useSubstitutions' => $substitutions,
+				)
+			);
+			$pdf    = $this->inspect( $engine->render( ( new PdfDocument( $html ) )->withPdfA() ) );
+
+			$this->assertTrue( $pdf->declaresPdfA1b() );
+			$this->assertTrue( $pdf->fontsAreEmbedded() );
+
+			foreach ( array( 'Ação', 'coração', 'informação', 'João', 'serifa', 'codigo', 'fixa', 'condensada', 'outra', 'ausente', 'fim' ) as $word ) {
+				$this->assertStringContainsString( $word, $pdf->text() );
+			}
+
+			$names = $pdf->fontNames();
+			sort( $names );
+			$this->assertSame( array( 'DejaVuSans', 'DejaVuSans-Bold', 'DejaVuSans-BoldOblique', 'DejaVuSans-Oblique' ), $names );
+		}
+	}
+	// phpcs:enable
 }

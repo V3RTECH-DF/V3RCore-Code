@@ -52,7 +52,7 @@ final class GotenbergConfig {
 
 	/**
 	 * Lê a configuração guardada pelo plugin (chaves url, user, password,
-	 * timeout). Sem endereço, o site não usa Gotenberg: devolve null.
+	 * timeout, allowInsecureAuth). Sem endereço, o site não usa Gotenberg: devolve null.
 	 *
 	 * @param array<string,mixed> $settings
 	 */
@@ -67,7 +67,9 @@ final class GotenbergConfig {
 			$url,
 			(string) ( $settings['user'] ?? '' ),
 			(string) ( $settings['password'] ?? '' ),
-			(int) ( $settings['timeout'] ?? 30 )
+			(int) ( $settings['timeout'] ?? 30 ),
+			// O que vem de opção salva pode ser texto: 'false' não libera.
+			filter_var( $settings['allowInsecureAuth'] ?? false, FILTER_VALIDATE_BOOLEAN )
 		);
 	}
 

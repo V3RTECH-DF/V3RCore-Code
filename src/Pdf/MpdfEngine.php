@@ -15,7 +15,7 @@ namespace V3R\Core\Pdf;
  */
 final class MpdfEngine implements PdfEngineInterface {
 
-	/** Distância do cabeçalho e do rodapé até a borda da folha, em mm. */
+	/** Distância padrão do cabeçalho e do rodapé até a borda da folha, em mm. */
 	public const EDGE_MM = 5.0;
 
 	/** @var string|callable */
@@ -31,6 +31,7 @@ final class MpdfEngine implements PdfEngineInterface {
 	 * @param string|callable     $factory Nome (prefixado) da classe da mPDF, ou fábrica que recebe a configuração.
 	 * @param string              $tempDir Pasta gravável e não servida pela web, para o cache de fontes.
 	 * @param array<string,mixed> $config  Ajustes extras da mPDF (ex.: default_font). Não vencem os de segurança.
+	 *                                     `sans_fonts` e `fontdata` aqui substituem os ajustes da fachada.
 	 */
 	public function __construct( $factory, string $tempDir, array $config = array() ) {
 		$this->factory = $factory;
@@ -40,6 +41,14 @@ final class MpdfEngine implements PdfEngineInterface {
 
 	public function name(): string {
 		return 'mpdf';
+	}
+
+	/**
+	 * Há como gerar pelo motor local? Não constrói nada: a classe (com o nome
+	 * prefixado que o plugin informou) existe, ou há uma fábrica.
+	 */
+	public function isAvailable(): bool {
+		return ( is_string( $this->factory ) && class_exists( $this->factory ) ) || is_callable( $this->factory );
 	}
 
 	public function render( PdfDocument $document ): string {
@@ -55,6 +64,7 @@ final class MpdfEngine implements PdfEngineInterface {
 
 		try {
 			$mpdf = $this->create( $this->buildConfig( $document ) );
+			$this->tuneFonts( $mpdf );
 
 			// Só arquivo local: nada de http(s), ftp ou phar saindo do servidor.
 			$mpdf->whitelistStreamWrappers = array( 'file' );
@@ -108,8 +118,8 @@ final class MpdfEngine implements PdfEngineInterface {
 				'margin_right'        => $margins['right'],
 				'margin_bottom'       => $margins['bottom'],
 				'margin_left'         => $margins['left'],
-				'margin_header'       => self::EDGE_MM,
-				'margin_footer'       => self::EDGE_MM,
+				'margin_header'       => $document->headerDistance(),
+				'margin_footer'       => $document->footerDistance(),
 				// Cabeçalho alto empurra o corpo em vez de ficar por cima dele.
 				'setAutoTopMargin'    => '' !== $document->headerHtml() ? 'stretch' : false,
 				'setAutoBottomMargin' => '' !== $document->footerHtml() ? 'stretch' : false,
@@ -140,6 +150,128 @@ final class MpdfEngine implements PdfEngineInterface {
 		}
 
 		throw new PdfRenderException( 'mPDF indisponível: o plugin precisa declarar e prefixar mpdf/mpdf e informar o nome da classe.' );
+	}
+
+	/**
+	 * Ajustes de fonte sobre o objeto pronto: assim valem também para a fábrica,
+	 * sem a biblioteca precisar do nome prefixado das classes de configuração.
+	 *
+	 * - Fonte genérica sem serifa é a DejaVu Sans. Na mPDF é a condensada, cerca
+	 *   de 10% mais estreita que no Chromium, e `font-family: DejaVu Sans, …`
+	 *   sem aspas cai nela.
+	 * - Sem OpenType nos trechos em latim (bit 0x01 de `useOTL`): a ligadura
+	 *   "fi"/"fl" troca o texto copiado e buscado no PDF. Por CSS não resolve:
+	 *   tabela, cabeçalho e rodapé não herdam o do corpo.
+	 * - Fonte cujo arquivo não foi empacotado sai da lista, e a mPDF usa outra
+	 *   em vez de falhar.
+	 *
+	 * @param mixed $mpdf Objeto devolvido pela classe ou fábrica.
+	 */
+	private function tuneFonts( $mpdf ): void {
+		if ( ! is_object( $mpdf ) || ! isset( $mpdf->fontdata, $mpdf->sans_fonts, $mpdf->fonts ) ) {
+			return;
+		}
+
+		if ( ! isset( $this->config['sans_fonts'] ) ) {
+			$mpdf->sans_fonts = array_values( array_unique( array_merge( array( 'dejavusans' ), $mpdf->sans_fonts ) ) );
+		}
+
+		if ( ! isset( $this->config['fontdata'] ) ) {
+			$fontdata = $mpdf->fontdata;
+			$loaded   = $mpdf->fonts; // A fonte padrão já vem carregada do construtor.
+
+			foreach ( $fontdata as $family => $font ) {
+				if ( isset( $font['useOTL'] ) ) {
+					$fontdata[ $family ]['useOTL'] = $font['useOTL'] & ~0x01;
+				}
+			}
+			foreach ( $loaded as $key => $font ) {
+				if ( ! empty( $font['useOTL'] ) ) {
+					$loaded[ $key ]['useOTL'] = $font['useOTL'] & ~0x01;
+				}
+			}
+
+			$mpdf->fontdata = $fontdata;
+			$mpdf->fonts    = $loaded;
+		}
+
+		$this->forgetMissingFonts( $mpdf );
+	}
+
+	/**
+	 * Tira da mPDF as famílias e os estilos sem arquivo.
+	 *
+	 * @param mixed $mpdf Objeto da mPDF.
+	 */
+	private function forgetMissingFonts( $mpdf ): void {
+		$dirs = $this->fontDirs( $mpdf );
+
+		if ( array() === $dirs ) {
+			return;
+		}
+
+		$fontdata = $mpdf->fontdata;
+		$missing  = array();
+
+		foreach ( $fontdata as $family => $font ) {
+			foreach ( array( 'R', 'B', 'I', 'BI' ) as $style ) {
+				if ( ! empty( $font[ $style ] ) && ! $this->fileInDirs( (string) $font[ $style ], $dirs ) ) {
+					unset( $fontdata[ $family ][ $style ] );
+					$missing[] = $family . ( 'R' === $style ? '' : $style );
+				}
+			}
+
+			// Sem a regular, a mPDF não usa a família.
+			if ( empty( $fontdata[ $family ]['R'] ) ) {
+				unset( $fontdata[ $family ] );
+				array_push( $missing, $family . 'B', $family . 'I', $family . 'BI' );
+			}
+		}
+
+		if ( array() === $missing ) {
+			return;
+		}
+
+		foreach ( $fontdata as $family => $font ) {
+			if ( isset( $font['sip-ext'] ) && ! isset( $fontdata[ $font['sip-ext'] ] ) ) {
+				unset( $fontdata[ $family ]['sip-ext'] );
+			}
+		}
+
+		$mpdf->fontdata                = $fontdata;
+		$mpdf->available_unifonts      = array_values( array_diff( $mpdf->available_unifonts, $missing ) );
+		$mpdf->default_available_fonts = array_values( array_diff( $mpdf->default_available_fonts, $missing ) );
+	}
+
+	/**
+	 * Pastas de fonte em uso. A propriedade é privada na classe da mPDF.
+	 *
+	 * @return array<int,string>
+	 */
+	private function fontDirs( object $mpdf ): array {
+		for ( $class = new \ReflectionClass( $mpdf ); false !== $class; $class = $class->getParentClass() ) {
+			if ( $class->hasProperty( 'fontDir' ) ) {
+				return array_values( (array) $class->getProperty( 'fontDir' )->getValue( $mpdf ) );
+			}
+		}
+
+		return array();
+	}
+
+	/**
+	 * O arquivo de fonte está em alguma das pastas?
+	 *
+	 * @param string            $file Nome do arquivo.
+	 * @param array<int,string> $dirs Pastas de fonte.
+	 */
+	private function fileInDirs( string $file, array $dirs ): bool {
+		foreach ( $dirs as $dir ) {
+			if ( is_file( rtrim( (string) $dir, '/' ) . '/' . $file ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

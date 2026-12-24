@@ -45,6 +45,12 @@ final class PdfDocument {
 		'left'   => 18.0,
 	);
 
+	/** @var array{header:float,footer:float} Milímetros até a borda da folha. */
+	private $bandDistance = array(
+		'header' => MpdfEngine::EDGE_MM,
+		'footer' => MpdfEngine::EDGE_MM,
+	);
+
 	/** @var string */
 	private $title = '';
 
@@ -134,6 +140,26 @@ final class PdfDocument {
 		);
 	}
 
+	/**
+	 * Milímetros entre o cabeçalho e a borda de cima, e entre o rodapé e a de
+	 * baixo. Padrão: 5 mm nos dois. Não muda as margens do corpo.
+	 *
+	 * @throws \InvalidArgumentException Distância negativa.
+	 */
+	public function withHeaderFooterDistance( float $header, float $footer ): self {
+		if ( $header < 0 || $footer < 0 ) {
+			throw new \InvalidArgumentException( 'PdfDocument: distância negativa.' );
+		}
+
+		return $this->with(
+			'bandDistance',
+			array(
+				'header' => $header,
+				'footer' => $footer,
+			)
+		);
+	}
+
 	public function withMetadata( string $title, string $author = '', string $creator = '' ): self {
 		$copy          = clone $this;
 		$copy->title   = $title;
@@ -215,6 +241,14 @@ final class PdfDocument {
 	/** @return array{top:float,right:float,bottom:float,left:float} */
 	public function margins(): array {
 		return $this->margins;
+	}
+
+	public function headerDistance(): float {
+		return $this->bandDistance['header'];
+	}
+
+	public function footerDistance(): float {
+		return $this->bandDistance['footer'];
 	}
 
 	public function title(): string {

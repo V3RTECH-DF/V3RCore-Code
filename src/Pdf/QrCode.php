@@ -14,6 +14,14 @@ namespace V3R\Core\Pdf;
  */
 final class QrCode {
 
+	/** Os valores de `EccLevel` da chillerlan (ISO/IEC 18004), iguais na 5 e na 6. */
+	private const LEVELS = array(
+		'L' => 0b01,
+		'M' => 0b00,
+		'Q' => 0b11,
+		'H' => 0b10,
+	);
+
 	/** @var string|callable */
 	private $factory;
 
@@ -25,18 +33,26 @@ final class QrCode {
 	}
 
 	/**
-	 * $modulePixels é o lado de cada módulo, em pixels.
+	 * $modulePixels é o lado de cada módulo, em pixels. $level é a correção de
+	 * erro ('L', 'M', 'Q' ou 'H'); sem ele vale o que o objeto já traz (o padrão
+	 * da chillerlan é 'L').
 	 *
 	 * Biblioteca de QR ausente ou incompatível lança PdfRenderException.
 	 *
-	 * @throws \InvalidArgumentException Texto vazio.
+	 * @throws \InvalidArgumentException Texto vazio ou nível desconhecido.
 	 */
-	public function dataUri( string $text, int $modulePixels = 8 ): string {
+	public function dataUri( string $text, int $modulePixels = 8, ?string $level = null ): string {
 		if ( '' === $text ) {
 			throw new \InvalidArgumentException( 'QrCode: texto vazio.' );
 		}
 
-		return 'data:image/png;base64,' . base64_encode( $this->png( $this->matrix( $text ), max( 1, $modulePixels ) ) );
+		if ( null !== $level && ! isset( self::LEVELS[ $level ] ) ) {
+			throw new \InvalidArgumentException( "QrCode: nível de correção '{$level}' desconhecido; use L, M, Q ou H." );
+		}
+
+		$ecc = null === $level ? null : self::LEVELS[ $level ];
+
+		return 'data:image/png;base64,' . base64_encode( $this->png( $this->matrix( $text, $ecc ), max( 1, $modulePixels ) ) );
 	}
 
 	/**
@@ -44,7 +60,7 @@ final class QrCode {
 	 *
 	 * @throws PdfRenderException Biblioteca de QR ausente ou incompatível.
 	 */
-	private function matrix( string $text ): array {
+	private function matrix( string $text, ?int $ecc ): array {
 		$generator = $this->generator();
 
 		if ( ! is_object( $generator ) || ! method_exists( $generator, 'addByteSegment' ) || ! method_exists( $generator, 'getQRMatrix' ) ) {
@@ -52,7 +68,27 @@ final class QrCode {
 		}
 
 		$generator->addByteSegment( $text );
-		$matrix = $generator->getQRMatrix();
+
+		if ( null === $ecc ) {
+			$matrix = $generator->getQRMatrix();
+		} else {
+			if ( ! property_exists( $generator, 'options' ) ) {
+				throw new PdfRenderException( 'QrCode: o objeto informado não permite escolher a correção de erro.' );
+			}
+
+			// Opções em cópia e devolvidas depois: a fábrica pode reaproveitar o objeto.
+			$property          = new \ReflectionProperty( $generator, 'options' );
+			$original          = $property->getValue( $generator );
+			$options           = clone $original;
+			$options->eccLevel = $ecc;
+			$property->setValue( $generator, $options );
+
+			try {
+				$matrix = $generator->getQRMatrix();
+			} finally {
+				$property->setValue( $generator, $original );
+			}
+		}
 
 		// 6.x tem getBooleanMatrix(); 5.x usa getMatrix( true ).
 		if ( is_object( $matrix ) && method_exists( $matrix, 'getBooleanMatrix' ) ) {

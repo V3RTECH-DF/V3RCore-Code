@@ -25,12 +25,33 @@ mesmo modo que a biblioteca (ver `integracao-em-plugin.md`):
         "strauss": {
             "packages": ["v3rtech/v3r-core", "mpdf/mpdf", "chillerlan/php-qrcode"],
             "override_autoload": {
-                "mpdf/mpdf": { "classmap": ["src/", "data/", "ttfonts/"] }
+                "mpdf/mpdf": {
+                    "classmap": [
+                        "src/",
+                        "data/",
+                        "ttfonts/DejaVuSans.ttf",
+                        "ttfonts/DejaVuSans-Bold.ttf",
+                        "ttfonts/DejaVuSans-Oblique.ttf",
+                        "ttfonts/DejaVuSans-BoldOblique.ttf",
+                        "ttfonts/DejaVuinfo.txt"
+                    ]
+                }
             }
         }
     }
 }
 ```
+
+**Fontes.** A lista acima é o conjunto mínimo para documento em português (acento,
+negrito, itálico, PDF/A e QR): 2,6 MB de `ttfonts/`, contra 88 MB da pasta
+inteira. `DejaVuinfo.txt` é a licença. O Strauss (conferido na 0.19.5) aceita
+arquivo solto no `classmap`. A fachada tira da mPDF as fontes cujo arquivo não
+foi empacotado: `serif`, `monospace`, `<code>` ou uma fonte ausente saem em
+DejaVu Sans, sem erro. Caractere que a DejaVu Sans não tem (ideograma, por
+exemplo) não aparece. Para ter serifa ou largura fixa, acrescente os arquivos à lista
+(`ttfonts/DejaVuSerif*.ttf`, `ttfonts/DejaVuSansMono*.ttf`); para outra escrita,
+use `"ttfonts/"`. Se o plugin usa `default_font` diferente de `dejavusans`, o
+arquivo dessa fonte é obrigatório.
 
 Sem o `override_autoload`, o Strauss deixa para trás as tabelas e as fontes da
 mPDF (ver o alerta em `integracao-em-plugin.md`). O `yahnis-elsts/...` que a
@@ -60,6 +81,20 @@ $pdf   = PdfService::forSite(
 ```
 
 Use `Mpdf::class` com o `use` no topo, não o nome em texto.
+
+Para saber se dá para gerar antes de tentar (e cair para HTML quando não):
+`$local->isAvailable()`. Com o nome da classe, responde se ela existe; com uma
+fábrica, responde `true` sem chamá-la.
+
+**Ajustes de fonte da fachada** (sobre o objeto pronto, com classe ou fábrica):
+
+- `sans-serif`, `Arial` e `DejaVu Sans` em lista saem em DejaVu Sans, não na
+  condensada, que é o padrão da mPDF. Para escolher outra ordem, passe
+  `sans_fonts` no terceiro argumento de `MpdfEngine`.
+- Trechos em latim saem sem OpenType, portanto sem as ligaduras "fi"/"fl": o
+  texto copiado e buscado é o digitado. `font-variant-ligatures` e
+  `font-feature-settings` não têm efeito sobre elas. Para assumir o controle,
+  passe `fontdata` no terceiro argumento.
 
 ## 2. Exemplo: recibo
 
@@ -103,7 +138,10 @@ Erros: `PdfAssetException` (o documento pede algo recusado), `PdfRenderException
 ## 3. O mesmo HTML nos dois motores
 
 - **Cabeçalho e rodapé:** fragmentos repetidos em toda página, impressos dentro
-  das margens. `{PAGENO}` e `{nb}` valem nos dois. **Estilo em linha:** no
+  das margens, a 5 mm da borda da folha. Para outra distância:
+  `withHeaderFooterDistance( 8, 10 )` (cabeçalho, rodapé, em mm), válido nos dois
+  motores — na mPDF é `margin_header`/`margin_footer`; no Gotenberg, a margem do
+  bloco dentro da faixa. `{PAGENO}` e `{nb}` valem nos dois. **Estilo em linha:** no
   Chromium eles não enxergam o CSS do corpo. Se forem altos, aumente a margem — a
   mPDF empurra o corpo, o Chromium corta.
 - **Fonte:** use `'DejaVu Sans'` (embutida nos dois, com acento). `sans-serif` e
@@ -112,7 +150,9 @@ Erros: `PdfAssetException` (o documento pede algo recusado), `PdfRenderException
   parágrafo com 6pt abaixo. O CSS do documento a sobrepõe.
   `withBaseStyle( false )` desliga.
 - **QR code:** `$qr->dataUri( $url )` numa `<img>`. O `<barcode>` da mPDF não
-  existe no Chromium, então não use.
+  existe no Chromium, então não use. A correção de erro é o terceiro argumento:
+  `$qr->dataUri( $url, 8, 'M' )` (`L`, `M`, `Q` ou `H`; sem ele, o padrão da
+  biblioteca de QR, `L`, ou o que a fábrica configurou).
 - **Evite** `@page`, flexbox, grid, `position: fixed`, `<htmlpageheader>` e outras
   marcas próprias da mPDF. Quebra de página: `page-break-before: always`.
 
@@ -126,10 +166,12 @@ Configuração do site, guardada pelo plugin (a tela é dele):
 | `user`     | Usuário da autenticação básica (opcional).      |
 | `password` | Senha (opcional). Nunca devolva à tela.         |
 | `timeout`  | Segundos (padrão 30).                           |
+| `allowInsecureAuth` | Aceita senha por `http` na rede interna (padrão não). |
 
 `GotenbergConfig` recusa (`InvalidArgumentException`) o que não for http(s),
 endereço com credencial, consulta ou âncora, e senha por `http` para fora da
-própria máquina (rede interna: `new GotenbergConfig( $url, $user, $senha, 30, true )`).
+própria máquina (rede interna: chave `allowInsecureAuth` em `fromArray()`, ou
+`new GotenbergConfig( $url, $user, $senha, 30, true )`).
 
 O que a biblioteca fixa: papel e margens sempre na requisição; cabeçalho e rodapé
 os do documento ou nenhum; fundo impresso; redirecionamento não seguido; script e
@@ -222,7 +264,8 @@ return $this->pdf->render( $documento )->bytes(); // $this->pdf: PdfService.
    `withPdfA()` (hoje não pede).
 5. `PdfLogo` pode sair: o achatamento da transparência já é feito.
 6. Fontes: os dois modelos já declaram `dejavusans` no CSS e a prestação de
-   contas, `sans-serif`; nada muda. Só HTML sem `font-family` passaria de serifada
+   contas, `sans-serif`, que passa da DejaVu Sans Condensed para a DejaVu Sans
+   (cerca de 10% mais larga): confira a paginação desse modelo. Só HTML sem `font-family` passaria de serifada
    (padrão da mPDF) para DejaVu Sans.
 7. Conferir: prévia da tela de PDF, um recibo com logotipo PNG transparente, a
    declaração anual e o PDF/A.

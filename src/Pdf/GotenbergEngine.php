@@ -44,10 +44,10 @@ final class GotenbergEngine implements PdfEngineInterface {
 		$files   = array( 'index.html' => $this->page( $document, $guard->process( $document->html() ) ) );
 
 		if ( '' !== $document->headerHtml() ) {
-			$files['header.html'] = $this->band( $guard->process( $document->headerHtml() ), $margins, 'top' );
+			$files['header.html'] = $this->band( $guard->process( $document->headerHtml() ), $margins, 'top', $document->headerDistance() );
 		}
 		if ( '' !== $document->footerHtml() ) {
-			$files['footer.html'] = $this->band( $guard->process( $document->footerHtml() ), $margins, 'bottom' );
+			$files['footer.html'] = $this->band( $guard->process( $document->footerHtml() ), $margins, 'bottom', $document->footerDistance() );
 		}
 
 		$fields = array(
@@ -161,8 +161,9 @@ final class GotenbergEngine implements PdfEngineInterface {
 	 * @param string                                               $html    Fragmento já conferido.
 	 * @param array{top:float,right:float,bottom:float,left:float} $margins Margens da folha.
 	 * @param string                                               $edge    top ou bottom.
+	 * @param float                                                $distance Milímetros até essa borda.
 	 */
-	private function band( string $html, array $margins, string $edge ): string {
+	private function band( string $html, array $margins, string $edge, float $distance ): string {
 		$html = str_replace(
 			array( '{PAGENO}', '{nb}' ),
 			array( '<span class="pageNumber"></span>', '<span class="totalPages"></span>' ),
@@ -173,7 +174,7 @@ final class GotenbergEngine implements PdfEngineInterface {
 			. '<meta http-equiv="Content-Security-Policy" content="' . self::CSP . '">'
 			. '<style>html{-webkit-print-color-adjust:exact}body{margin:0;padding:0;width:100%;font-family:"DejaVu Sans",sans-serif;font-size:10pt;line-height:1.35}'
 			. '#header,#footer{padding:0!important}'
-			. '.v3r-band{box-sizing:border-box;width:100%;padding:0 ' . $margins['right'] . 'mm 0 ' . $margins['left'] . 'mm;margin-' . $edge . ':' . MpdfEngine::EDGE_MM . 'mm}</style>'
+			. '.v3r-band{box-sizing:border-box;width:100%;padding:0 ' . $margins['right'] . 'mm 0 ' . $margins['left'] . 'mm;margin-' . $edge . ':' . $distance . 'mm}</style>'
 			. '<div class="v3r-band">' . str_ireplace( '<!DOCTYPE html>', '', $html ) . '</div>';
 	}
 }

@@ -543,6 +543,12 @@ e a disponibilidade e o custo do documento de cada cliente ficariam conosco.
   redirecionamento não seguido, script e rede bloqueados por política.
 - **Equivalência definida e testada:** páginas, folha, palavras e PDF/A iguais;
   leiaute livre (`docs/pdf.md`, seção 7).
+- **Ajustes de fonte no motor local** (V3RCore-Code#73): DejaVu Sans como
+  genérica sem serifa, latim sem OpenType (sem ligadura, para o texto copiado ser
+  o digitado) e fonte não empacotada fora da lista. São aplicados sobre o objeto
+  da mPDF, porque a biblioteca não conhece o nome prefixado das classes de
+  configuração. Isso lê uma propriedade privada (`fontDir`) e depende da forma de
+  `fontdata`: ao subir a versão da mPDF, os testes de `tests/Pdf` são a prova.
 
 Ficam de fora FPDI (sobrepor em PDF existente) e FPDF por coordenada.
 

@@ -167,4 +167,51 @@ final class GotenbergEngineTest extends TestCase {
 		$this->assertNotNull( $config );
 		$this->assertSame( 5, $config->timeout() );
 	}
+
+	public function test_from_array_accepts_the_insecure_auth_permission(): void {
+		$settings = array(
+			'url'      => 'http://gotenberg:3000',
+			'user'     => 'ana',
+			'password' => 'x',
+		);
+
+		foreach ( array( true, '1' ) as $yes ) {
+			$config = GotenbergConfig::fromArray( $settings + array( 'allowInsecureAuth' => $yes ) );
+			$this->assertNotNull( $config );
+			$this->assertNotNull( $config->authorization() );
+		}
+
+		foreach ( array( array(), array( 'allowInsecureAuth' => false ), array( 'allowInsecureAuth' => '0' ), array( 'allowInsecureAuth' => 'false' ) ) as $no ) {
+			try {
+				GotenbergConfig::fromArray( $settings + $no );
+				$this->fail( 'senha por http aceita com ' . json_encode( $no ) );
+			} catch ( \InvalidArgumentException $e ) {
+				$this->assertStringContainsString( 'https', $e->getMessage() );
+			}
+		}
+	}
+
+	public function test_header_and_footer_distance_goes_to_the_band_margins(): void {
+		$document = ( new PdfDocument( '<p>x</p>' ) )->withHeader( 'topo' )->withFooter( 'base' );
+
+		$this->engine()->render( $document );
+		$this->engine()->render( $document->withHeaderFooterDistance( 8, 10.5 ) );
+
+		$rules = array(
+			array( 'margin-top:5mm', 'margin-bottom:5mm' ),
+			array( 'margin-top:8mm', 'margin-bottom:10.5mm' ),
+		);
+
+		foreach ( $rules as $call => $expected ) {
+			foreach ( $expected as $rule ) {
+				$this->assertStringContainsString( $rule, $this->calls[ $call ]['args']['body'] );
+			}
+		}
+	}
+
+	public function test_negative_band_distance_is_refused(): void {
+		$this->expectException( \InvalidArgumentException::class );
+
+		( new PdfDocument( '<p>x</p>' ) )->withHeaderFooterDistance( -1, 5 );
+	}
 }
