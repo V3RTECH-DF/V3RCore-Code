@@ -17,6 +17,24 @@ A sessão do V3RLicense nesta máquina se chama **"V3RLicense: Coordenação"** 
 
 ## Estado atual
 
+> **Atualização de 24/12/2026, fim do dia.** Esta é a fotografia corrente e prevalece sobre o texto abaixo.
+> - **v3r-core 0.36.0** foi publicada; em 24/12 saíram da 0.30.1 até a 0.36.0:
+>   - 0.30.1: chaves de licença corrigidas;
+>   - 0.31.0: verificação contra robô;
+>   - 0.32.0: telefone e valor em reais;
+>   - 0.33.0: ação em lote e notificação em HTML;
+>   - 0.34.0: registro de auditoria (IP só em ação de prova, anulado em 180 dias);
+>   - 0.35.0 e 0.36.0: PDF da família (ADR-019), com mPDF local e Gotenberg opcional.
+> - **v3r-front 0.12.0** foi publicada: CEP (0.10.0), verificação contra robô (0.11.0) e campos de reais e telefone com aviso ao sair (0.12.0).
+> - **PDF em produção, na 0.36.0:** Solidário 2.30.1, V3REvent 1.95.0 e Premiado 2.34.0, enviados ao site v3rtech pelo `deploy.sh` de cada plugin. Os pacotes ficaram entre 4 e 7 MB.
+> - **Na fila:** o V3RProp, com a 1.58.0 já na 0.30.1 e o CEP, migra o contrato para a fachada de PDF (V3RProp#65 e #101). O GE Associados fica de fora, porque desenha por coordenada.
+> - **Decisões do Bruno em 24/12:** PDF com motor local e Gotenberg opcional, começando pelo Solidário; auditoria com IP só como prova, por 180 dias, sem edição; folha A4 no Gotenberg do Premiado. Autorizou esta sessão a publicar e enviar para produção os plugins que coordena (memória `autorizacao-publicar`).
+> - **Pendentes:**
+>   - veraPDF;
+>   - `serif` sem aspas cai na DejaVu Serif Condensed;
+>   - V3REvent#211, #212 e #213 (lote, moldura do certificado, credencial com nome longo), anteriores à migração;
+>   - a adoção da auditoria e do lote pelos plugins, que depende de cada um declarar suas ações de prova.
+
 Versões correntes, todas publicadas em 19/12/2026 com testes verdes:
 - **v3r-core 0.30.0**: inclui a 0.28.0 (lista de chaves de licença, ambiente de teste, versão no `/validate`, atualização automática ligada uma vez, troca de modo da assinatura mantendo o código, entre outras) e a 0.29.0 (`attachSourceReference`, #64). A 0.30.0 traz `ServerKeys::PRODUCTION`, a principal (kid `77cc7a4ead7c92d5`) e a reserva (kid `7cd5a7f7f5ae5306`), para os plugins não copiarem chave (#65).
 - **v3r-front 0.9.1**: `buildRestUrl` aceita consulta escrita no caminho, nos dois tipos de link permanente (V3RFront-Code#4), e o `.tgz` do release sai sem o script `prepare`. A 0.9.0 tinha trazido o subcaminho `/pure`, o `cascadeFix` por entrada e a fonte Exo 2 como arquivo. Instalação só pelo `.tgz` do release, com `allow-remote=root` (V3RFront-Code#3).
