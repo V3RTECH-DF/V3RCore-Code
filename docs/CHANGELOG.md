@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.35.0] — 2026-12-24
+
+### Adicionado
+- **Geração de PDF da família** (V3RCore-Code#16). O plugin monta o documento
+  em HTML e a biblioteca gera o PDF no próprio site, sem depender de serviço
+  externo. Quem tiver um conversor Gotenberg pode configurá-lo por site, como
+  opção. Traz cabeçalho e rodapé repetidos com número de página, o formato de
+  arquivamento PDF/A, QR code e código de autenticidade impresso no documento
+  e selado no arquivo final. O documento só usa imagens das pastas do site:
+  nunca busca nada na internet. Se a logo tiver sido apagada, o documento sai
+  mesmo assim, com o espaço em branco, e o motivo vai para o log.
+
 ## [0.34.0] — 2026-12-24
 
 ### Adicionado
