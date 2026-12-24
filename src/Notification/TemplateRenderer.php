@@ -36,6 +36,26 @@ final class TemplateRenderer {
 	}
 
 	/**
+	 * Como render(), para modelo em HTML: cada VALOR é escapado; o modelo, que
+	 * é do produto, não. Uma única passada: um valor que contenha
+	 * `{{outro}}` não é expandido. Marcador ausente continua literal.
+	 * O escape não valida endereço: valor usado em `href` precisa ser uma URL
+	 * que o produto montou ou conferiu.
+	 *
+	 * @param string                $template
+	 * @param array<string, string> $placeholders
+	 */
+	public function renderHtml( string $template, array $placeholders ): string {
+		$pairs = array();
+
+		foreach ( $placeholders as $name => $value ) {
+			$pairs[ '{{' . $name . '}}' ] = htmlspecialchars( $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
+		}
+
+		return array() === $pairs ? $template : strtr( $template, $pairs );
+	}
+
+	/**
 	 * Marcadores ainda presentes no template que $placeholders não cobre —
 	 * para o consumidor decidir (avisar na tela de configuração, por
 	 * exemplo) sem precisar reimplementar a extração.

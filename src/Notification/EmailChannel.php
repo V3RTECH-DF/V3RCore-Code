@@ -10,12 +10,12 @@ namespace V3R\Core\Notification;
  * trocar o transporte (ex.: SMTP dedicado) sem tocar nesta classe.
  *
  * Suporte a anexo (RIT360 Flow, issue #23): o transporte padrão (`$transport
- * === null`, sobre wp_mail()) SEMPRE sabe entregar anexo — é o mesmo
- * `wp_mail()` de sempre, só com o parâmetro de anexos preenchido. Um
- * transporte CUSTOMIZADO (injetado pelo consumidor) só é tratado como capaz
- * de anexar quando `$transportSupportsAttachments = true` é passado
- * explicitamente — o padrão é recusar, nunca ignorar o anexo em silêncio.
- * Ver AttachmentCapableInterface.
+ * === null`, WpMailTransport) SEMPRE sabe entregar anexo. Um transporte
+ * CUSTOMIZADO (injetado pelo consumidor) só é tratado como capaz de anexar
+ * quando `$transportSupportsAttachments = true` é passado explicitamente — o
+ * padrão é recusar, nunca ignorar o anexo em silêncio. Ver
+ * AttachmentCapableInterface. HTML e cabeçalhos (V3RCore-Code#71) seguem a
+ * mesma regra, por `$transportSupportsHtml`.
  */
 final class EmailChannel implements ChannelInterface, AttachmentCapableInterface {
 
@@ -27,32 +27,25 @@ final class EmailChannel implements ChannelInterface, AttachmentCapableInterface
 	/** @var bool */
 	private $attachmentsSupported;
 
-	/**
-	 * @param (callable(string, string, string, string[]): bool)|null $transport
-	 *   Recebe (to, subject, body, attachmentPaths). Nulo usa wp_mail()
-	 *   diretamente. Devolve bool — o mesmo contrato de wp_mail(): true
-	 *   quando o e-mail foi aceito para envio (não garante entrega na caixa
-	 *   do destinatário, só que o transporte o aceitou). Um transporte
-	 *   customizado com assinatura antiga (3 parâmetros, sem
-	 *   `attachmentPaths`) continua funcionando: PHP ignora o argumento
-	 *   extra — só não recebe anexo (ver `$transportSupportsAttachments`).
-	 * @param bool                                                    $transportSupportsAttachments Só é relevante quando
-	 *                                                      `$transport` não é nulo — ver docblock da classe.
-	 */
-	public function __construct( ?callable $transport = null, bool $transportSupportsAttachments = false ) {
-		if ( null === $transport ) {
-			$this->transport            = static function ( string $to, string $subject, string $body, array $attachmentPaths = array() ): bool {
-				if ( ! function_exists( 'wp_mail' ) ) {
-					return false;
-				}
+	/** @var bool */
+	private $htmlSupported;
 
-				return (bool) wp_mail( $to, $subject, $body, array(), $attachmentPaths );
-			};
-			$this->attachmentsSupported = true;
-		} else {
-			$this->transport            = $transport;
-			$this->attachmentsSupported = $transportSupportsAttachments;
-		}
+	/**
+	 * @param callable|null $transport Nulo usa wp_mail(). Recebe (to, subject, body,
+	 *   attachmentPaths) e devolve bool (o contrato de wp_mail(): true quando o
+	 *   e-mail foi aceito para envio) ou um DispatchResult com o motivo. Com
+	 *   `$transportSupportsHtml`, recebe ainda (headers, textBody): quando
+	 *   textBody não é nulo, body é HTML e o transporte monta o multipart; o
+	 *   Content-Type já vem nos headers.
+	 * @param bool          $transportSupportsAttachments Só vale com transporte próprio.
+	 * @param bool          $transportSupportsHtml        Idem.
+	 */
+	public function __construct( ?callable $transport = null, bool $transportSupportsAttachments = false, bool $transportSupportsHtml = false ) {
+		$default = null === $transport;
+
+		$this->transport            = $transport ?? new WpMailTransport();
+		$this->attachmentsSupported = $default || $transportSupportsAttachments;
+		$this->htmlSupported        = $default || $transportSupportsHtml;
 	}
 
 	public function name(): string {
@@ -81,7 +74,38 @@ final class EmailChannel implements ChannelInterface, AttachmentCapableInterface
 			$message->getAttachments()
 		);
 
-		$accepted = ( $this->transport )( $message->getRecipient(), $message->getSubject(), $message->getBody(), $attachmentPaths );
+		$html    = $message->getHtmlBody();
+		$sender  = $message->getSender();
+		$headers = null === $sender ? array() : $sender->headers();
+
+		if ( ( null !== $html || array() !== $headers ) && ! $this->htmlSupported ) {
+			return DispatchResult::failed( 'Este canal não sabe entregar HTML nem cabeçalhos, e a mensagem exigia — envio recusado.' );
+		}
+
+		$body = $message->getBody();
+		$text = null;
+
+		if ( null !== $html ) {
+			$text      = '' !== trim( $body ) ? $body : HtmlToText::convert( $html );
+			$body      = $html;
+			$headers[] = 'Content-Type: text/html; charset=UTF-8';
+		}
+
+		$arguments = array( $message->getRecipient(), $message->getSubject(), $body, $attachmentPaths );
+		if ( $this->htmlSupported ) {
+			$arguments[] = $headers;
+			$arguments[] = $text;
+		}
+
+		$accepted = ( $this->transport )( ...$arguments );
+
+		if ( $accepted instanceof DispatchResult ) {
+			return $accepted;
+		}
+
+		if ( $accepted instanceof \WP_Error ) {
+			return DispatchResult::failed( 'O transporte de e-mail falhou: ' . $accepted->get_error_message() );
+		}
 
 		if ( ! $accepted ) {
 			return DispatchResult::failed( 'O transporte de e-mail recusou ou falhou o envio (wp_mail retornou falso).' );

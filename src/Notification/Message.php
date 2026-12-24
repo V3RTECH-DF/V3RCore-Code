@@ -19,6 +19,10 @@ namespace V3R\Core\Notification;
  * mensagem existente antes desta issue nasce sem anexo (`[]`), sem mudar
  * nenhum ponto de chamada já em produção. O anexo é capacidade do CANAL,
  * não da mensagem: ver AttachmentCapableInterface.
+ *
+ * $htmlBody e $sender (V3RCore-Code#71) também são opcionais e aditivos. Com
+ * $htmlBody, $body passa a ser a alternativa em texto; vazio, o EmailChannel a
+ * gera a partir do HTML. Canal que não é de e-mail pode ignorar os dois.
  */
 final class Message {
 
@@ -43,14 +47,22 @@ final class Message {
 	/** @var Attachment[] */
 	private $attachments;
 
+	/** @var string|null */
+	private $htmlBody;
+
+	/** @var EmailSender|null */
+	private $sender;
+
 	/**
-	 * @param string       $channel
-	 * @param string       $recipient
-	 * @param string       $subject
-	 * @param string       $body
-	 * @param string       $category
-	 * @param string       $dispatchId
-	 * @param Attachment[] $attachments
+	 * @param string           $channel
+	 * @param string           $recipient
+	 * @param string           $subject
+	 * @param string           $body
+	 * @param string           $category
+	 * @param string           $dispatchId
+	 * @param Attachment[]     $attachments
+	 * @param string|null      $htmlBody    Corpo em HTML, já pronto e escapado.
+	 * @param EmailSender|null $sender  Remetente e Reply-To.
 	 * @throws \InvalidArgumentException Categoria inválida, ou dispatchId vazio.
 	 */
 	public function __construct(
@@ -60,7 +72,9 @@ final class Message {
 		string $body,
 		string $category,
 		string $dispatchId,
-		array $attachments = array()
+		array $attachments = array(),
+		?string $htmlBody = null,
+		?EmailSender $sender = null
 	) {
 		if ( ! MessageCategory::isValid( $category ) ) {
 			throw new \InvalidArgumentException( "Categoria de mensagem inválida: {$category}" );
@@ -77,6 +91,16 @@ final class Message {
 		$this->category    = $category;
 		$this->dispatchId  = $dispatchId;
 		$this->attachments = $attachments;
+		$this->htmlBody    = '' === $htmlBody ? null : $htmlBody;
+		$this->sender      = $sender;
+	}
+
+	public function getHtmlBody(): ?string {
+		return $this->htmlBody;
+	}
+
+	public function getSender(): ?EmailSender {
+		return $this->sender;
 	}
 
 	public function getChannel(): string {

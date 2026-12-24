@@ -2,6 +2,25 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.33.0] — 2026-12-24
+
+### Adicionado
+- **Resultado de ação em lote, sem falha parcial escondida** (V3RCore-Code#70).
+  A ação em lote passa a responder separando concluídos, concluídos com
+  ressalva, recusados (regra do negócio, com o motivo) e falhos (erro técnico,
+  registrado no log e mostrado à pessoa sem detalhe técnico). Um erro não
+  interrompe os demais itens. O limite de itens é opcional e definido pelo
+  plugin: acima dele, o lote inteiro é recusado com aviso, nunca cortado em
+  silêncio.
+
+### Alterado
+- **A notificação por e-mail passa a mandar mensagem formatada e a registrar
+  falhas** (V3RCore-Code#71). O e-mail sai em HTML com versão em texto para
+  quem não lê HTML, com remetente e endereço de resposta opcionais. Quando o
+  envio falha, o motivo chega ao registro de envio. Há um envoltório visual
+  neutro e opcional (logo, cor e rodapé do produto); o visual de cada produto
+  continua dele. Quem já usava a notificação não precisa mudar nada.
+
 ## [0.32.0] — 2026-12-24
 
 ### Adicionado

@@ -67,7 +67,14 @@ if ( ! function_exists( 'add_action' ) ) {
 		return true;
 	}
 
+	/** Remove de verdade: WpMailTransportTest prova que os ganchos do envio são soltos. */
 	function remove_action( string $tag, callable $callback, int $priority = 10 ): bool {
+		foreach ( $GLOBALS['v3r_core_test_actions'][ $tag ] ?? array() as $key => $registered ) {
+			if ( $registered === $callback ) {
+				unset( $GLOBALS['v3r_core_test_actions'][ $tag ][ $key ] );
+			}
+		}
+
 		return true;
 	}
 

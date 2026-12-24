@@ -176,3 +176,6 @@ require_once __DIR__ . '/Support/FileDataFunctionStubs.php';
 // marcação do formulário.
 require_once __DIR__ . '/Support/WpRestResponseStub.php';
 require_once __DIR__ . '/Support/HumanProofFunctionStubs.php';
+
+// wp_mail() controlável, para o transporte padrão do EmailChannel (V3RCore-Code#71).
+require_once __DIR__ . '/Notification/Support/WpMailStub.php';

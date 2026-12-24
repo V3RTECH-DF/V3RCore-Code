@@ -120,6 +120,7 @@ src/
   Access/                   — token de acesso por link temporário e limitador de tentativas
   Documents/                — validação/formatação de CNPJ e CPF (alfanumérico incluído)
   Notification/             — despacho de mensagem multi-canal (hoje: e-mail)
+  Bulk/                     — resultado e executor síncrono de ação em lote
   Frontend/                 — localizador de ativo de front (JS/CSS) empacotado com o Strauss
   Assets/                   — ativos de front e dados compartilhados entre PHP e JS
   Signing/                  — assinatura de documentos com certificado: código de
@@ -129,6 +130,8 @@ docs/
   api-contract.md              — spec do protocolo v3r-license/v1
   integracao-em-plugin.md      — receita testada de consumo por um plugin
   assinatura-com-certificado.md — catálogo do namespace Signing\
+  acoes-em-lote.md             — ações em lote (Bulk\)
+  notificacao.md               — e-mail e despacho (Notification\)
 ```
 
 ### Documentação técnica
@@ -142,5 +145,6 @@ docs/
 - `docs/assinatura-com-certificado.md` — catálogo do namespace `Signing\`:
   código de autenticidade, ordem emitir → imprimir → selar, e leitura de
   validade/titular do certificado.
+- `docs/acoes-em-lote.md` e `docs/notificacao.md` — lote e e-mail.
 - Guia de pesquisa que fundamenta as decisões desta lib:
   `V3RLicense/Projeto/dev-history/pesquisa-updater-licenciamento.md`.
