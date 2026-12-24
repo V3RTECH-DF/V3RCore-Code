@@ -14,10 +14,14 @@
         "yahnis-elsts/plugin-update-checker": "^5.4"
     },
     "suggest": {
-        "ext-openssl": "Necessária para Signing\\CertificateInspector ler validade e titular de certificados PKCS#12. Sem ela, o inspetor degrada (V3RCore-Code#29) em vez de falhar — a extensão continua opcional para quem não assina."
+        "chillerlan/php-qrcode": "Opcional, para o QR code de Pdf\\QrCode (5.x ou 6.x). O plugin declara e prefixa.",
+        "ext-openssl": "Necessária para Signing\\CertificateInspector ler validade e titular de certificados PKCS#12. Sem ela, o inspetor degrada (V3RCore-Code#29) em vez de falhar — a extensão continua opcional para quem não assina.",
+        "mpdf/mpdf": "Motor local de Pdf\\MpdfEngine (^8.2). O plugin que gera PDF declara e prefixa."
     },
     "require-dev": {
+        "chillerlan/php-qrcode": "^5.0",
         "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "mpdf/mpdf": "^8.2",
         "paragonie/sodium_compat": "^1.24",
         "php-stubs/wordpress-stubs": "^6.6",
         "phpstan/phpstan": "^1.12",

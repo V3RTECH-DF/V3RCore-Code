@@ -1,0 +1,170 @@
+<?php
+declare(strict_types=1);
+
+namespace V3R\Core\Tests\Pdf;
+
+use PHPUnit\Framework\TestCase;
+use V3R\Core\Pdf\GotenbergConfig;
+use V3R\Core\Pdf\GotenbergEngine;
+use V3R\Core\Pdf\PdfDocument;
+use V3R\Core\Pdf\PdfRenderException;
+
+final class GotenbergEngineTest extends TestCase {
+
+	/** @var array<int,array{url:string,args:array<string,mixed>}> */
+	private $calls = array();
+
+	/**
+	 * @param mixed $response Resposta do transporte falso.
+	 */
+	private function engine( $response = null, ?GotenbergConfig $config = null ): GotenbergEngine {
+		$response = $response ?? array(
+			'response' => array( 'code' => 200 ),
+			'body'     => '%PDF-1.7 ok',
+		);
+
+		return new GotenbergEngine(
+			$config ?? new GotenbergConfig( 'https://pdf.example/gotenberg/' ),
+			function ( string $url, array $args ) use ( $response ) {
+				$this->calls[] = array(
+					'url'  => $url,
+					'args' => $args,
+				);
+
+				return $response;
+			}
+		);
+	}
+
+	private function field( string $name, string $value ): string {
+		return "name=\"{$name}\"\r\n\r\n{$value}\r\n";
+	}
+
+	public function test_request_carries_paper_margins_and_only_the_declared_bands(): void {
+		$this->engine()->render(
+			( new PdfDocument( '<html><head></head><body><p>Ação</p></body></html>' ) )
+				->withPaper( 'A5', PdfDocument::LANDSCAPE )
+				->withMargins( 20, 15, 22, 16 )
+				->withFooter( 'Página {PAGENO} de {nb}' )
+		);
+
+		$args = $this->calls[0]['args'];
+		$body = $args['body'];
+
+		$this->assertSame( 'https://pdf.example/gotenberg/forms/chromium/convert/html', $this->calls[0]['url'] );
+		$this->assertSame( 0, $args['redirection'] );
+		$this->assertSame( 30, $args['timeout'] );
+		$this->assertArrayNotHasKey( 'Authorization', $args['headers'] );
+
+		foreach (
+			array(
+				'paperWidth'        => '210mm',
+				'paperHeight'       => '148mm',
+				'marginTop'         => '20mm',
+				'marginRight'       => '15mm',
+				'marginBottom'      => '22mm',
+				'marginLeft'        => '16mm',
+				'preferCssPageSize' => 'false',
+				'printBackground'   => 'true',
+			) as $name => $value
+		) {
+			$this->assertStringContainsString( $this->field( $name, $value ), $body );
+		}
+
+		$this->assertStringNotContainsString( 'name="pdfa"', $body );
+		$this->assertStringContainsString( 'filename="index.html"', $body );
+		$this->assertStringContainsString( 'filename="footer.html"', $body );
+		$this->assertStringNotContainsString( 'filename="header.html"', $body );
+		$this->assertStringContainsString( '<span class="pageNumber"></span> de <span class="totalPages"></span>', $body );
+		// Os dois arquivos (corpo e rodapé) levam a política, cada um.
+		$this->assertMatchesRegularExpression( '~filename="index\.html".*?\r\n\r\n<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';~s', $body );
+		$this->assertSame( 2, substr_count( $body, 'http-equiv="Content-Security-Policy"' ) );
+	}
+
+	public function test_pdfa_and_basic_auth_when_configured(): void {
+		$this->engine( null, new GotenbergConfig( 'https://pdf.example', 'ana', 's3nha', 45 ) )
+			->render( ( new PdfDocument( '<p>x</p>' ) )->withPdfA() );
+
+		$args = $this->calls[0]['args'];
+
+		$this->assertStringContainsString( $this->field( 'pdfa', 'PDF/A-1b' ), $args['body'] );
+		$this->assertSame( 'Basic ' . base64_encode( 'ana:s3nha' ), $args['headers']['Authorization'] );
+		$this->assertSame( 45, $args['timeout'] );
+	}
+
+	/** @return array<string,array{0:mixed,1:string}> */
+	public static function failures(): array {
+		return array(
+			'redirecionamento' => array(
+				array(
+					'response' => array( 'code' => 302 ),
+					'body'     => '',
+				),
+				'redirecionamento',
+			),
+			'erro do serviço'  => array(
+				array(
+					'response' => array( 'code' => 503 ),
+					'body'     => '%PDF-',
+				),
+				'HTTP 503',
+			),
+			'não é PDF'        => array(
+				array(
+					'response' => array( 'code' => 200 ),
+					'body'     => '<html>portal cativo</html>',
+				),
+				'não devolveu um PDF',
+			),
+			'sem conexão'      => array( new \WP_Error( 'http_request_failed', 'tempo esgotado' ), 'indisponível' ),
+		);
+	}
+
+	/**
+	 * @dataProvider failures
+	 *
+	 * @param mixed  $response Resposta do transporte.
+	 * @param string $message  Trecho esperado no erro.
+	 */
+	public function test_failures_are_clear_errors( $response, string $message ): void {
+		$this->expectException( PdfRenderException::class );
+		$this->expectExceptionMessage( $message );
+
+		$this->engine( $response )->render( new PdfDocument( '<p>x</p>' ) );
+	}
+
+	/** @return array<string,array{0:string,1:string,2:string}> */
+	public static function badAddresses(): array {
+		return array(
+			'outro esquema'        => array( 'ftp://pdf.example', '', '' ),
+			'arquivo'              => array( 'file:///etc', '', '' ),
+			'sem servidor'         => array( 'pdf.example', '', '' ),
+			'credencial no URL'    => array( 'https://a:b@pdf.example', '', '' ),
+			'consulta'             => array( 'https://pdf.example/?x=1', '', '' ),
+			'âncora'               => array( 'https://pdf.example/#x', '', '' ),
+			'senha por http aberto' => array( 'http://pdf.example', 'ana', 'x' ),
+		);
+	}
+
+	/** @dataProvider badAddresses */
+	public function test_config_refuses( string $url, string $user, string $password ): void {
+		$this->expectException( \InvalidArgumentException::class );
+
+		new GotenbergConfig( $url, $user, $password );
+	}
+
+	public function test_config_accepts_the_legitimate_ones(): void {
+		$this->assertSame( 'http://127.0.0.1:3000', ( new GotenbergConfig( 'http://127.0.0.1:3000/', 'ana', 'x' ) )->url() );
+		$this->assertSame( 'http://gotenberg:3000', ( new GotenbergConfig( 'http://gotenberg:3000' ) )->url() );
+		$this->assertSame( 'http://gotenberg:3000', ( new GotenbergConfig( 'http://gotenberg:3000', 'a', 'b', 30, true ) )->url() );
+		$this->assertNull( GotenbergConfig::fromArray( array( 'url' => '  ' ) ) );
+		$config = GotenbergConfig::fromArray(
+			array(
+				'url'     => 'https://pdf.example',
+				'timeout' => '5',
+			)
+		);
+		$this->assertNotNull( $config );
+		$this->assertSame( 5, $config->timeout() );
+	}
+}
