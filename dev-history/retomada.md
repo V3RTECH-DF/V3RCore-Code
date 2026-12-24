@@ -26,7 +26,7 @@ A sessão do V3RLicense nesta máquina se chama **"V3RLicense: Coordenação"** 
 >   - 0.34.0: registro de auditoria (IP só em ação de prova, anulado em 180 dias);
 >   - 0.35.0 e 0.36.0: PDF da família (ADR-019), com mPDF local e Gotenberg opcional.
 > - **v3r-front 0.12.0** foi publicada: CEP (0.10.0), verificação contra robô (0.11.0) e campos de reais e telefone com aviso ao sair (0.12.0).
-> - **PDF em produção, na 0.36.0:** Solidário 2.30.1, V3REvent 1.95.0 e Premiado 2.34.0, enviados ao site v3rtech pelo `deploy.sh` de cada plugin. Os pacotes ficaram entre 4 e 7 MB.
+> - **v3r-core 0.36.1** (segurança, #75: texto de terceiro com `@import` ou dentro de atributo fazia a mPDF ler arquivo do servidor). **PDF em produção, na 0.36.1:** Solidário 2.30.2, V3REvent 1.95.1 e Premiado 2.34.1, enviados ao site v3rtech pelo `deploy.sh` de cada plugin. Os pacotes ficaram entre 4 e 7 MB.
 > - **Na fila:** o V3RProp, com a 1.58.0 já na 0.30.1 e o CEP, migra o contrato para a fachada de PDF (V3RProp#65 e #101). O GE Associados fica de fora, porque desenha por coordenada.
 > - **Decisões do Bruno em 24/12:** PDF com motor local e Gotenberg opcional, começando pelo Solidário; auditoria com IP só como prova, por 180 dias, sem edição; folha A4 no Gotenberg do Premiado. Autorizou esta sessão a publicar e enviar para produção os plugins que coordena (memória `autorizacao-publicar`).
 > - **Pendentes:**
