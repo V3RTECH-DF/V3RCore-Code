@@ -119,7 +119,7 @@
 
 <header>
   <h1>V3RCore — mapa de implementação</h1>
-  <p>Biblioteca de funções dos plugins WordPress (<strong>0.30.0</strong>) · pacote de tela (<strong>0.9.1</strong>) · ferramenta de publicação (<strong>v3r-release 0.2.1</strong>) · atualizado em 19/12/2026</p>
+  <p>Biblioteca de funções dos plugins WordPress (<strong>0.37.0</strong>) · pacote de tela (<strong>0.12.0</strong>) · ferramenta de publicação (<strong>v3r-release 0.2.1</strong>) · atualizado em 24/12/2026</p>
 </header>
 
 <main>
@@ -127,16 +127,16 @@
   <section>
     <div class="resumo">
       <div class="card">
-        <div class="num">7 versões</div>
-        <div class="rotulo">publicadas em 19/12/2026: biblioteca 0.28.0, 0.29.0 e 0.30.0, pacote de tela 0.9.0 e 0.9.1, ferramenta de publicação 0.2.0 e 0.2.1</div>
+        <div class="num">12 versões</div>
+        <div class="rotulo">publicadas em 24/12/2026: biblioteca 0.30.1 a 0.37.0 (nove versões) e pacote de tela 0.10.0 a 0.12.0 (três versões)</div>
       </div>
       <div class="card">
-        <div class="num">18 adoções</div>
-        <div class="rotulo">abertas nos produtos: 10 para a biblioteca e o pacote de tela novos e 8 para a receita de publicação</div>
+        <div class="num">5 produtos</div>
+        <div class="rotulo">com adoção aberta na receita de publicação, em issue própria de cada produto</div>
       </div>
       <div class="card">
-        <div class="num">7 itens</div>
-        <div class="rotulo">abertos na biblioteca, cada um com o motivo de espera indicado abaixo</div>
+        <div class="num">3 itens</div>
+        <div class="rotulo">abertos na biblioteca (#14, #37 e #62), cada um com o motivo de espera indicado abaixo</div>
       </div>
     </div>
   </section>
@@ -163,12 +163,15 @@
           <li>Site de homologação ou desenvolvimento mostra "licença ativa neste ambiente de teste", sem o contador de ativações (versão 0.28.0).</li>
           <li>Atualização automática do WordPress ligada uma vez, em cada plugin; quem desligar depois continua desligado (versão 0.28.0).</li>
           <li>As duas chaves do servidor de licenças, a principal e a reserva, passam a vir da própria biblioteca: o plugin não copia mais chave (versão 0.30.0).</li>
+          <li>Correção da chave principal: a versão 0.30.0 trazia a chave antiga; a 0.30.1 traz a que o servidor usa e a reserva (versão 0.30.1).</li>
+          <li>O servidor de licenças grava a versão instalada em cada conferência, e o registro de ativações deixa de ficar na versão do dia da ativação (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/106">V3RLicense#106</a>, fechada).</li>
         </ul>
       </div>
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>V3RProp já usa a versão 0.30.0 e as duas chaves (1.49.0); o pacote de tela 0.9.1 está adotado e sai no próximo bloco (<a href="https://github.com/V3RTECH-DF/V3RProp/issues/124">issue</a>). V3RLicense já publicou com a 0.9.1, na versão 0.54.0 (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/114">issue</a>).</li>
+          <li>Quem publicou com a 0.30.0 precisa publicar a 0.30.1. Até a nova versão chegar a cada site, a linha da chave no arquivo de configuração do WordPress precisa continuar (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/65">V3RCore-Code#65</a>).</li>
+          <li>V3RProp adotou o pacote de tela 0.9.1 (<a href="https://github.com/V3RTECH-DF/V3RProp/issues/124">issue fechada</a>). V3RLicense já publicou com a 0.9.1, na versão 0.54.0 (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/114">issue</a>).</li>
           <li>Versão 0.30.0 e pacote de tela 0.9.1 aguardam os demais produtos: <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/130">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/130">V3RHelp</a>, <a href="https://github.com/V3RTECH-DF/V3REvent/issues/208">V3REvent</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/211">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/221">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/84">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/14">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RMural/issues/10">V3RMural</a>.</li>
           <li>V3RHelp e V3RMural ainda trazem a chave perdida em outubro e só validam a licença em site com a chave no arquivo de configuração: devem adotar primeiro. A troca de chave no servidor espera todos os plugins.</li>
         </ul>
@@ -176,7 +179,6 @@
       <div class="coluna">
         <h4>Aguarda</h4>
         <ul>
-          <li>O servidor de licenças gravar a versão instalada em cada conferência, para o registro de ativações não ficar na versão do dia da ativação (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/106">V3RLicense#106</a>).</li>
           <li>Procedimento de troca da chave de assinatura pronto e testado antes de ser preciso (<a href="https://github.com/V3RTECH-DF/V3RLicense/issues/71">V3RLicense#71</a>).</li>
         </ul>
       </div>
@@ -198,6 +200,8 @@
           <li>O registro guarda a referência do documento de origem e o motivo de cada falha ao assinar ou ao reimportar (versão 0.28.0).</li>
           <li>Arquivo temporário sigiloso com pasta de reserva protegida, para hospedagens em que o temporário do sistema falha (versão 0.28.0).</li>
           <li>Documento emitido antes da 0.28.0 pode ser ligado à proposta de origem sem mudar o código já impresso (versão 0.29.0).</li>
+          <li>Vocabulário de recusa do assinador V3RSigner: a biblioteca diz, para cada motivo, se é sucesso disfarçado ou se tentar de novo não adianta (versão 0.37.0, <a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/31">#31</a>). Ainda sem produto que o use, porque o Flow está arquivado.</li>
+          <li>Pasta de reserva dos temporários conferida contra plugins de segurança: Defender, Sucuri, AIOS, Solid e WPScan não apagam; o AIOS só lista. Wordfence, MalCare e Jetpack não foram conferidos, porque exigem conta (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/66">#66</a>, fechada).</li>
         </ul>
       </div>
       <div class="coluna">
@@ -209,9 +213,7 @@
       <div class="coluna">
         <h4>Aguarda</h4>
         <ul>
-          <li>Vocabulário de recusa do assinador V3RSigner (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/31">#31</a>). Está registrado para decisão, sem segundo produto que o use.</li>
-          <li>Chave de cifragem do certificado sem depender do arquivo de configuração do WordPress (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/62">#62</a>). Decisão do Bruno: manter como está. Arquivo extra na instalação é alertado ou apagado por plugins de segurança.</li>
-          <li>Conferir a pasta de reserva dos temporários contra os plugins de segurança, como Wordfence e Defender (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/66">#66</a>). O V3RProp não viu aviso em produção.</li>
+          <li>Chave de cifragem do certificado sem depender do arquivo de configuração do WordPress (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/62">#62</a>). Decisão do Bruno: manter como está. Espera um segundo produto que precise dela.</li>
         </ul>
       </div>
     </div>
@@ -231,6 +233,7 @@
           <li>Aviso ao desenvolvedor quando dois plugins usam o mesmo nome de tela (versão 0.28.0).</li>
           <li>Acesso por link temporário enviado ao e-mail da pessoa, com limite de tentativas (desde a versão 0.8.0).</li>
           <li>Corrigido na versão 0.27.1: o limite de tentativas voltou a bloquear em site sem cache de objeto.</li>
+          <li>Os dois produtos que usam o limite de tentativas já publicaram com a correção: GE Associados 1.81.8 e V3REvent 1.95.1 (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/58">#58</a>, fechada).</li>
         </ul>
       </div>
       <div class="coluna">
@@ -241,9 +244,7 @@
       </div>
       <div class="coluna">
         <h4>Aguarda</h4>
-        <ul>
-          <li>Os produtos que usam o limite de tentativas publicarem com a versão 0.27.1 ou superior (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/58">#58</a>). Hoje, sem essa versão, o limite não bloqueia em sites sem cache. Prioridade alta.</li>
-        </ul>
+        <p class="vazio">Nada aberto nesta área.</p>
       </div>
     </div>
   </div>
@@ -296,8 +297,8 @@
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>A versão 0.9.1 entra junto com a adoção aberta nos produtos (ver Licença e atualização).</li>
-          <li>A montagem da chamada à API já está no ar no V3RLicense (0.54.0) e adotada no V3RProp, que publica no próximo bloco. Os demais com tela em React devem trocar a cópia própria por ela.</li>
+          <li>Os produtos ainda com adoção aberta na versão 0.9.1 estão listados em Licença e atualização.</li>
+          <li>A montagem da chamada à API já está no ar no V3RLicense (0.54.0) e adotada no V3RProp. Os demais com tela em React devem trocar a cópia própria por ela.</li>
         </ul>
       </div>
       <div class="coluna">
@@ -325,12 +326,15 @@
           <li>Antes de sair, confere 20 itens: versão, tela compilada, bibliotecas com nome próprio, versão da biblioteca embutida e permissões.</li>
           <li>Envia ao servidor de licenças só depois de conferir, e confirma o resumo da publicação.</li>
           <li>Se a publicação falhar, abre um aviso no repositório do produto, com a versão no título.</li>
+          <li>Pacote remontado igual ao publicado e ensaio na esteira do GitHub aprovado, com aviso de falha provado.</li>
+          <li>Adotada por RIT360 Solidário, V3REvent e RIT360 Premiado (<a href="https://github.com/RIT-DF/RIT360-Solidario/issues/85">Solidário#85</a>, <a href="https://github.com/V3RTECH-DF/V3REvent/issues/209">V3REvent#209</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/222">Premiado#222</a>, fechadas). A primeira publicação real de cada um sai na próxima versão.</li>
         </ul>
       </div>
       <div class="coluna">
         <h4>Em adoção</h4>
         <ul>
-          <li>Oito produtos com adoção aberta: <a href="https://github.com/V3RTECH-DF/V3REvent/issues/209">V3REvent</a> (que já testou a receita com a versão 1.94.1, mas ainda não adotou), <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/131">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/131">V3RHelp</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/212">GE Associados</a>, <a href="https://github.com/RIT-DF/RIT360-Premiado/issues/222">RIT360 Premiado</a>, <a href="https://github.com/RIT-DF/RIT360-Solidario/issues/85">RIT360 Solidário</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/15">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/108">V3RLicense</a>.</li>
+          <li>Cinco produtos com adoção aberta: <a href="https://github.com/V3RTECH-DF/V3RLGPD/issues/131">V3RLGPD</a>, <a href="https://github.com/V3RTECH-DF/V3RHelp/issues/131">V3RHelp</a>, <a href="https://github.com/RIT-DF/GEAssociados/issues/212">GE Associados</a>, <a href="https://github.com/V3RTECH-DF/V3RAnalytics/issues/15">V3RAnalytics</a> e <a href="https://github.com/V3RTECH-DF/V3RLicense/issues/108">V3RLicense</a>.</li>
+          <li>O Solidário usa um contorno até a receita cobrir pacote sem a pasta de dependências do Composer (<a href="https://github.com/V3RTECH-DF/v3r-release/issues/3">v3r-release#3</a>).</li>
         </ul>
       </div>
       <div class="coluna">
@@ -342,14 +346,96 @@
     </div>
   </div>
 
-  <h2>Fora das áreas acima</h2>
+  <h2>Formulários</h2>
   <div class="area">
-    <span class="estado aguarda">Aguarda</span>
-    <h3>Geração de PDF</h3>
-    <p class="resumo-area">Quatro produtos geram PDF com quatro bibliotecas diferentes. A biblioteca ainda não oferece nada nessa área.</p>
-    <ul>
-      <li>Padronizar a geração de PDF e criar o catálogo de peças compartilhadas (<a href="https://github.com/V3RTECH-DF/V3RCore-Code/issues/16">#16</a>). Adiada por decisão.</li>
-    </ul>
+    <span class="estado">Entregue, em adoção</span>
+    <h3>Endereço pelo CEP, proteção contra robô, valores em reais e telefone, e aviso ao sair sem salvar</h3>
+    <p class="resumo-area">O formulário ajuda a preencher e confere o que a pessoa digita, sem serviço de terceiros e sem perder o que ela já escreveu.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Endereço pelo CEP: ao completar o CEP, preenche rua, bairro, cidade e UF. O que a pessoa já digitou não é trocado sem perguntar (pacote de tela 0.10.0 e 0.11.0).</li>
+          <li>Proteção contra robô sem serviço de terceiros: o navegador do visitante faz uma pequena verificação antes do envio, e nenhum dado dele sai do site. Exige site com HTTPS (biblioteca 0.31.0; tela 0.11.0).</li>
+          <li>Telefone com DDD e valor em reais conferidos no servidor, e campos que não fazem o cursor pular ao digitar (biblioteca 0.32.0; pacote de tela 0.12.0).</li>
+          <li>Aviso ao sair sem salvar: o navegador pergunta antes de fechar a aba ou seguir um link com alteração pendente (pacote de tela 0.12.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em uso</h4>
+        <ul>
+          <li>Endereço pelo CEP: V3RProp (1.58.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Nenhum produto publicou ainda com proteção contra robô, valores em reais ou telefone, e aviso ao sair sem salvar. Cada um adota quando mexer no próprio formulário.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Lote, auditoria e e-mail</h2>
+  <div class="area">
+    <span class="estado">Entregue, sem uso ainda</span>
+    <h3>Ação em lote com resultado separado, registro de auditoria e e-mail em HTML</h3>
+    <p class="resumo-area">Quem administra vê o que deu certo e o que falhou em cada operação em massa, e cada mudança importante fica registrada sem poder ser editada ou apagada.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Ação em lote: o resultado separa concluídos, concluídos com ressalva, recusados (com o motivo) e falhos. Um erro não interrompe os demais itens, e um limite opcional recusa o lote inteiro, sem cortar em silêncio (versão 0.33.0).</li>
+          <li>E-mail em HTML com versão em texto para quem não lê HTML. Quando o envio falha, o motivo fica registrado. Há um envoltório visual opcional, e o visual de cada produto continua dele (versão 0.33.0).</li>
+          <li>Registro de auditoria: quem fez o quê, em qual item e quando, com o antes e o depois. O endereço de internet só fica onde serve de prova e é apagado depois de 180 dias, sem apagar o registro. Ninguém altera nem exclui registros. Tem consulta com filtros e exportação em planilha (versão 0.34.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em uso</h4>
+        <p class="vazio">Nenhum produto usa ainda.</p>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Cada plugin declarar as próprias ações de prova para o registro de auditoria. Candidatos: V3RLGPD, GE Associados e RIT360 Premiado.</li>
+          <li>Ação em lote: candidatos V3RLGPD, V3RHelp e GE Associados, que já têm a sua.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>Geração de PDF</h2>
+  <div class="area">
+    <span class="estado uso">Entregue, em uso</span>
+    <h3>Documento em PDF gerado no próprio site, com código de autenticidade</h3>
+    <p class="resumo-area">Os plugins montam o documento e a biblioteca gera o PDF, sem depender de serviço externo. O código de autenticidade sai impresso e no arquivo final.</p>
+    <div class="colunas">
+      <div class="coluna">
+        <h4>Entregue</h4>
+        <ul>
+          <li>Geração no próprio site, com cabeçalho e rodapé repetidos com número de página, QR code e código de autenticidade (versão 0.35.0). Quem tiver o conversor Gotenberg pode usá-lo por site, como opção.</li>
+          <li>Só usa imagens das pastas do site e nunca busca nada na internet. Imagem apagada ou corrompida sai em branco, e o registro do site aponta qual era (versões 0.35.0 e 0.37.0).</li>
+          <li>Texto copiado e buscado sai igual ao digitado, e o pacote do plugin ficou bem menor (versão 0.36.0).</li>
+          <li>Correção de segurança: texto digitado por terceiros não consegue mais puxar arquivos do servidor para dentro do documento. Atualize todo plugin que gera PDF (versão 0.36.1).</li>
+          <li>Primeira página pode sair sem cabeçalho e rodapé, com as demais mantendo a numeração do documento inteiro (versão 0.37.0).</li>
+          <li>Atenção ao atualizar: documento com a fonte genérica sai cerca de 10% mais largo, e a paginação muda. Conferir antes de publicar (versão 0.36.0).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Em uso</h4>
+        <ul>
+          <li>RIT360 Solidário 2.30.2, V3REvent 1.95.1 e RIT360 Premiado 2.34.1, em produção com a versão 0.36.1.</li>
+          <li>V3RProp 1.62.0 (proposta, contrato, aditivo e distrato), em produção com a 0.36.1 desde 24/12/2026; a 0.37.0 vai na versão seguinte (<a href="https://github.com/V3RTECH-DF/V3RProp/issues/155">V3RProp#155</a>).</li>
+        </ul>
+      </div>
+      <div class="coluna">
+        <h4>Aguarda</h4>
+        <ul>
+          <li>Conferência formal do formato de arquivamento (PDF/A) com o validador veraPDF: ainda não rodada.</li>
+          <li>Imagens em SVG: o leitor de SVG do gerador local não foi auditado.</li>
+        </ul>
+      </div>
+    </div>
   </div>
 
   <div class="nota">
@@ -364,7 +450,7 @@
 </main>
 
 <footer>
-  Fontes: histórico de versões da biblioteca e do pacote de tela, e issues abertas e fechadas do repositório da biblioteca e dos produtos, conferidas em 19/12/2026.
+  Fontes: histórico de versões da biblioteca e do pacote de tela, e issues abertas e fechadas do repositório da biblioteca e dos produtos, conferidas em 24/12/2026.
 </footer>
 
 </body>
