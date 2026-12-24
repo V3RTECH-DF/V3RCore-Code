@@ -114,7 +114,7 @@ if ( ! function_exists( 'wp_next_scheduled' ) ) {
 	 * @param array<mixed> $args
 	 */
 	function wp_next_scheduled( string $hook, array $args = array() ): bool {
-		return false;
+		return $GLOBALS['v3r_core_test_cron_scheduled'][ $hook ] ?? false;
 	}
 
 	/**
@@ -124,6 +124,8 @@ if ( ! function_exists( 'wp_next_scheduled' ) ) {
 	 * @param array<mixed> $args
 	 */
 	function wp_schedule_event( int $timestamp, string $recurrence, string $hook, array $args = array() ): bool {
+		$GLOBALS['v3r_core_test_cron_calls'][] = array( 'schedule', $recurrence, $hook );
+
 		return true;
 	}
 
@@ -132,6 +134,19 @@ if ( ! function_exists( 'wp_next_scheduled' ) ) {
 	 * @param array<mixed> $args
 	 */
 	function wp_clear_scheduled_hook( string $hook, array $args = array() ): bool {
+		$GLOBALS['v3r_core_test_cron_calls'][] = array( 'clear', '', $hook );
+
+		return true;
+	}
+
+	/**
+	 * @param int          $timestamp
+	 * @param string       $hook
+	 * @param array<mixed> $args
+	 */
+	function wp_schedule_single_event( int $timestamp, string $hook, array $args = array() ): bool {
+		$GLOBALS['v3r_core_test_cron_calls'][] = array( 'single', '', $hook );
+
 		return true;
 	}
 }
