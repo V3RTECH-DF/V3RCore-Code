@@ -19,7 +19,7 @@ Sessões irmãs nesta máquina: **"V3RProp: Coordenação"** e **"V3RLicense: Co
 
 - **v3r-core 0.37.0**, **v3r-front 0.12.0**, **v3r-release 0.2.1** — todas publicadas.
 - Publicado em 24/12 (pronto e validado por testes): verificação contra robô (0.31.0), reais e telefone (0.32.0), ação em lote e e-mail em HTML (0.33.0), auditoria (0.34.0), PDF com mPDF local e Gotenberg opcional (0.35.0/0.36.0), correção de segurança do PDF (0.36.1), capa sem cabeçalho/rodapé, imagem corrompida em branco e vocabulário de recusa do V3RSigner (0.37.0). Front: CEP, robô, reais/telefone, aviso ao sair sem salvar.
-- **PDF em produção:** Solidário 2.30.2, V3REvent 1.95.1 e Premiado 2.34.1 com a 0.36.1; V3RProp 1.62.0 com a 0.36.1 (nove sites). A 0.37.0 ainda não está em nenhum produto: o V3RProp leva na próxima versão (V3RProp#155, sem data).
+- **PDF em produção:** Solidário 2.30.2, V3REvent 1.95.1 e Premiado 2.34.1 com a 0.36.1; V3RProp 1.63.0 com a 0.37.0 (nove sites, V3RProp#155; 74 PDFs iguais antes e depois). Os outros três sobem para a 0.37.0 quando tiverem versão própria.
 - **Pronto e sem uso:** lote, auditoria e e-mail em HTML — cada plugin precisa declarar suas ações de prova.
 - **Receita única de publicação (#14): 4 de 9.** V3RProp (desde 1.49.1), e hoje Solidário, V3REvent e Premiado. Nos três de hoje: pacote da última versão remontado igual ao publicado, ensaio na esteira do GitHub aprovado, aviso de falha provado. **A primeira publicação real de cada um sai na próxima versão** — conferir que passa. Faltam V3RLGPD, V3RHelp, GE Associados, V3RAnalytics e V3RLicense.
 
