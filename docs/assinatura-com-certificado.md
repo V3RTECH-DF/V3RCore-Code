@@ -371,6 +371,54 @@ pensado para exibição — CNPJ sai inteiro e formatado, delegando a
 mascarado (`***.982.247-**`). Os dígitos crus, em `documentDigits()`,
 existem para persistência, nunca para tela, log ou URL.
 
+### 3.5 Falar com o V3RSigner: o que cada recusa quer dizer (`#31`)
+
+Plugin que assina pelo serviço V3RSigner escreve o próprio adaptador HTTP
+(endereço e âncora TLS são da instalação; o transporte da biblioteca só fala
+JSON). O que **não** se reescreve é a leitura da resposta:
+
+```php
+use V3R\Core\Signing\SignerServiceErrorCode;
+use V3R\Core\Signing\SignerServiceResponse;
+
+if ( 200 !== $status ) {
+    throw SignerServiceResponse::refusal( $status, $body ); // SignerRefusalException
+}
+$signed = SignerServiceResponse::signedPdf( $body, $contentType ); // 200 sem PDF = SigningException
+```
+
+Quem trata a recusa decide pelo **código**, nunca pela frase:
+
+```php
+} catch ( SignerRefusalException $e ) {
+    $code = $e->serviceErrorCode();                     // null: contrato antigo ou valor mal formado
+    if ( SignerServiceErrorCode::isSuccessInDisguise( $code ) ) { /* encerre o item: já carimbado */ }
+    elseif ( SignerServiceErrorCode::stopsRetrying( $code ) ) { /* pare a fila e avise o administrador */ }
+    $motivo = SignerServiceErrorCode::signingReason( $code ); // cabe em VARCHAR(32)
+}
+```
+
+- ⚠️ **Os dois 409.** `carimbo_ja_presente` é sucesso (o documento já tem o
+  carimbo); `carimbo_nao_configurado` manda parar. Só o código os separa.
+- `certificado_invalido` vale para arquivo corrompido **e** senha errada, de
+  propósito (o serviço não pode virar adivinhador de senha). Como a senha já foi
+  conferida aqui antes de sair, o motivo gravado é `certificado_recusado_no_servico`.
+- `stopsRetrying()` é verdadeiro para o que só muda com alguém mexendo na
+  instalação, no certificado ou no documento (TLS, autenticação, configuração,
+  PDF inválido ou grande demais, certificado recusado ou vencido, carimbo não
+  configurado, documento não assinado por nós). Falha momentânea, código
+  ausente e código novo **não** param a fila.
+- Código novo do serviço é preservado (`isAcceptable()`), mesmo sem ser
+  conhecido (`isKnown()`). O que não tem forma de código (quebra de linha,
+  maiúscula, acento, mais de 64 caracteres) vira null: texto de fora não chega
+  ao log. A mensagem e o tipo declarado vão para a exceção em uma linha só, cortados.
+- `SignerRefusalException` é uma `SigningException` com `getErrorCode()` =
+  `falha_na_assinatura`: quem já trata a exceção genérica não muda nada.
+
+Referência de adaptador completo: `V3RSignerAdapter` do RIT360 Flow
+(`RIT-DF/RIT360-Flow-Code`, arquivado), com a âncora TLS gravada em arquivo
+temporário e apagada no `finally`.
+
 ## 4. A ordem emitir → imprimir → selar
 
 **Esta é a parte mais importante para quem for consumir.** O código de
