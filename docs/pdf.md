@@ -36,6 +36,13 @@ Sem o `override_autoload`, o Strauss deixa para trás as tabelas e as fontes da
 mPDF (ver o alerta em `integracao-em-plugin.md`). O `yahnis-elsts/...` que a
 receita já traz continua lá.
 
+⚠️ **Não substitua o `override_autoload` por cópia manual de `data/` e
+`ttfonts/` no script de empacotamento.** O Solidário fazia assim: o pacote saía
+certo, mas os testes e o CI usam a cópia prefixada sem passar pelo
+empacotamento, e quebraram no primeiro PDF real (RIT360-Solidario#87). Com o
+`override_autoload`, a mesma cópia serve ao teste e ao pacote. Vale para o
+V3REvent e o Premiado na migração.
+
 Como o nome da classe muda de plugin para plugin, a biblioteca **recebe** o nome
 (ou uma fábrica) e nunca o escreve:
 
