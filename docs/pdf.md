@@ -133,7 +133,10 @@ Erros: `PdfAssetException` (o documento pede algo recusado), `PdfRenderException
   primeira pasta. Limite: 5 MB por arquivo.
 - Arquivo de pasta declarada que **sumiu ou passa de 5 MB** não impede o
   documento: sai um espaço em branco no lugar e o motivo vai para o log (um
-  recibo não pode deixar de sair porque alguém apagou a logo).
+  recibo não pode deixar de sair porque alguém apagou a logo). Vale também para
+  imagem **corrompida** (cabeçalho válido e dados estragados), em arquivo ou em
+  `data:`: o GD tenta abrir; se não abre, sai o espaço em branco e o log diz
+  `imagem corrompida: '<nome>'` (V3RCore-Code#74).
 - Recusados com erro (nunca descartados em silêncio): URL externa, arquivo fora
   das pastas (inclusive por `..` ou atalho), arquivo que não é imagem,
   `iframe`, `object`, `embed`, `link`, `base`, `@import`, redirecionamento por
@@ -156,6 +159,12 @@ Erros: `PdfAssetException` (o documento pede algo recusado), `PdfRenderException
   bloco dentro da faixa. `{PAGENO}` e `{nb}` valem nos dois. **Estilo em linha:** no
   Chromium eles não enxergam o CSS do corpo. Se forem altos, aumente a margem — a
   mPDF empurra o corpo, o Chromium corta.
+- **Capa:** `withoutBandsOnFirstPage()` tira cabeçalho e rodapé só da primeira
+  página; as demais os mantêm, com a numeração do documento inteiro (a segunda é
+  "Página 2 de N"). As margens não mudam: na capa o lugar das faixas fica em
+  branco. No Gotenberg isso custa três requisições (capa, resto, junção); num
+  documento de uma folha só, duas. Substitui `<htmlpageheader>` e
+  `<sethtmlpageheader>`, que só a mPDF entende (V3RCore-Code#74).
 - **Fonte:** use `'DejaVu Sans'` (embutida nos dois, com acento). `sans-serif` e
   `Arial` viram outra fonte em cada motor, e a paginação muda.
 - **Folha de estilo comum:** corpo DejaVu Sans 10pt, entrelinha 1,35, margem 0,
@@ -186,7 +195,8 @@ própria máquina (rede interna: chave `allowInsecureAuth` em `fromArray()`, ou
 `new GotenbergConfig( $url, $user, $senha, 30, true )`).
 
 O que a biblioteca fixa: papel e margens sempre na requisição; cabeçalho e rodapé
-os do documento ou nenhum; fundo impresso; redirecionamento não seguido; script e
+os do documento ou nenhum (com capa, a primeira página sai à parte e as partes se
+juntam pela rota `/forms/pdfengines/merge`); fundo impresso; redirecionamento não seguido; script e
 rede bloqueados dentro do documento.
 
 **Sem troca silenciosa.** Quem configurou o Gotenberg recebe erro quando ele

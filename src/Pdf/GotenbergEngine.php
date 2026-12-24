@@ -41,16 +41,17 @@ final class GotenbergEngine implements PdfEngineInterface {
 	public function render( PdfDocument $document ): string {
 		$guard   = new AssetGuard( $document );
 		$margins = $document->margins();
-		$files   = array( 'index.html' => $this->page( $document, $guard->process( $document->html() ) ) );
+		$page    = array( 'index.html' => $this->page( $document, $guard->process( $document->html() ) ) );
+		$bands   = array();
 
 		if ( '' !== $document->headerHtml() ) {
-			$files['header.html'] = $this->band( $guard->process( $document->headerHtml() ), $margins, 'top', $document->headerDistance() );
+			$bands['header.html'] = $this->band( $guard->process( $document->headerHtml() ), $margins, 'top', $document->headerDistance() );
 		}
 		if ( '' !== $document->footerHtml() ) {
-			$files['footer.html'] = $this->band( $guard->process( $document->footerHtml() ), $margins, 'bottom', $document->footerDistance() );
+			$bands['footer.html'] = $this->band( $guard->process( $document->footerHtml() ), $margins, 'bottom', $document->footerDistance() );
 		}
 
-		$fields = array(
+		$fields  = array(
 			'paperWidth'        => $document->widthMm() . 'mm',
 			'paperHeight'       => $document->heightMm() . 'mm',
 			'marginTop'         => $margins['top'] . 'mm',
@@ -59,32 +60,87 @@ final class GotenbergEngine implements PdfEngineInterface {
 			'marginLeft'        => $margins['left'] . 'mm',
 			'preferCssPageSize' => 'false',
 			'printBackground'   => 'true',
-			'metadata'          => (string) json_encode(
-				array_filter(
-					array(
-						'Title'    => $document->title(),
-						'Author'   => $document->author(),
-						'Creator'  => $document->creator(),
-						'Keywords' => implode( '; ', array_merge( array( 'v3r-pdf-engine:' . $this->name() ), $document->keywords() ) ),
-					)
-				)
-			),
 		);
+		$closing = array( 'metadata' => $this->metadata( $document ) );
 
 		if ( $document->isPdfA() ) {
-			$fields['pdfa'] = 'PDF/A-1b';
+			$closing['pdfa'] = 'PDF/A-1b';
 		}
 
-		return $this->post( $fields, $files );
+		if ( $document->bandsOnFirstPage() || array() === $bands ) {
+			return $this->convert( $fields + $closing, $page + $bands );
+		}
+
+		return $this->withCover( $fields, $closing, $page, $bands );
+	}
+
+	/**
+	 * O Chromium põe as faixas em toda página. A capa sai sozinha e sem elas; o
+	 * resto sai do documento inteiro com elas, para a numeração ser a do todo
+	 * (a segunda folha é "2 de N"); as duas partes se juntam no Gotenberg.
+	 *
+	 * @param array<string,string> $fields Papel e margens.
+	 * @param array<string,string> $closing  Metadados e PDF/A, que valem para o arquivo final.
+	 * @param array<string,string> $page   O corpo.
+	 * @param array<string,string> $bands  Cabeçalho e rodapé.
+	 *
+	 * @throws PdfRenderException Falha do serviço.
+	 */
+	private function withCover( array $fields, array $closing, array $page, array $bands ): string {
+		// A capa já vai pronta: num documento de uma folha só, ela é o resultado.
+		$cover = $this->convert( $fields + $closing + array( 'nativePageRanges' => '1' ), $page );
+
+		try {
+			$rest = $this->convert( $fields + array( 'nativePageRanges' => '2-' ), $page + $bands );
+		} catch ( PdfRenderException $e ) {
+			if ( false !== strpos( $e->getMessage(), 'exceeds the page count' ) ) {
+				return $cover;
+			}
+
+			throw $e;
+		}
+
+		return $this->post(
+			'/forms/pdfengines/merge',
+			$closing,
+			array(
+				'1.pdf' => $cover,
+				'2.pdf' => $rest,
+			),
+			'application/pdf'
+		);
+	}
+
+	private function metadata( PdfDocument $document ): string {
+		return (string) json_encode(
+			array_filter(
+				array(
+					'Title'    => $document->title(),
+					'Author'   => $document->author(),
+					'Creator'  => $document->creator(),
+					'Keywords' => implode( '; ', array_merge( array( 'v3r-pdf-engine:' . $this->name() ), $document->keywords() ) ),
+				)
+			)
+		);
 	}
 
 	/**
 	 * @param array<string,string> $fields Campos do formulário.
+	 * @param array<string,string> $files  Nome → HTML.
+	 */
+	private function convert( array $fields, array $files ): string {
+		return $this->post( '/forms/chromium/convert/html', $fields, $files, 'text/html; charset=utf-8' );
+	}
+
+	/**
+	 * @param string               $route  Caminho no Gotenberg.
+	 * @param array<string,string> $fields Campos do formulário.
 	 * @param array<string,string> $files  Nome → conteúdo.
+	 * @param string               $type   Tipo dos arquivos.
 	 *
 	 * @throws PdfRenderException Falha do serviço.
 	 */
-	private function post( array $fields, array $files ): string {
+	private function post( string $route, array $fields, array $files, string $type ): string {
 		$boundary = 'v3rpdf' . bin2hex( random_bytes( 16 ) );
 		$body     = '';
 
@@ -92,7 +148,7 @@ final class GotenbergEngine implements PdfEngineInterface {
 			$body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
 		}
 		foreach ( $files as $name => $content ) {
-			$body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{$name}\"\r\nContent-Type: text/html; charset=utf-8\r\n\r\n{$content}\r\n";
+			$body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"files\"; filename=\"{$name}\"\r\nContent-Type: {$type}\r\n\r\n{$content}\r\n";
 		}
 		$body .= "--{$boundary}--\r\n";
 
@@ -108,7 +164,7 @@ final class GotenbergEngine implements PdfEngineInterface {
 		}
 
 		$response = ( $this->transport )(
-			$this->config->url() . '/forms/chromium/convert/html',
+			$this->config->url() . $route,
 			array(
 				'timeout'     => $this->config->timeout(),
 				'redirection' => 0,
@@ -130,7 +186,9 @@ final class GotenbergEngine implements PdfEngineInterface {
 		}
 
 		if ( 200 !== $code ) {
-			throw new PdfRenderException( "Gotenberg respondeu HTTP {$code}." );
+			$detail = trim( substr( (string) ( $response['body'] ?? '' ), 0, 200 ) );
+
+			throw new PdfRenderException( "Gotenberg respondeu HTTP {$code}." . ( '' === $detail ? '' : ' ' . $detail ) );
 		}
 
 		$pdf = (string) ( $response['body'] ?? '' );

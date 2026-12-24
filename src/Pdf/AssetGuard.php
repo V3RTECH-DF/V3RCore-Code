@@ -432,6 +432,13 @@ final class AssetGuard {
 		$mime = is_array( $info ) ? (string) $info['mime'] : '';
 
 		if ( in_array( $mime, array( 'image/png', 'image/jpeg', 'image/gif', 'image/webp' ), true ) ) {
+			if ( ! $this->opens( $bytes, $mime ) ) {
+				// Cabeçalho válido e dados estragados: a mPDF derrubaria o documento
+				// inteiro, e o Chromium mostraria o ícone de imagem quebrada.
+				error_log( "v3r-core PDF: imagem corrompida: '{$ref}'. O documento saiu sem essa imagem." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				return self::BLANK_PIXEL;
+			}
+
 			if ( $this->document->isPdfA() && 'image/jpeg' !== $mime ) {
 				$flat = $this->flatten( $bytes );
 
@@ -453,6 +460,28 @@ final class AssetGuard {
 		}
 
 		return 'data:' . $mime . ';base64,' . base64_encode( $bytes );
+	}
+
+	/**
+	 * A imagem abre de verdade? Confere decodificando com o GD, o mesmo que a
+	 * mPDF usa. Sem GD, ou sem suporte do GD ao formato, não há como saber e a
+	 * imagem segue como veio.
+	 */
+	private function opens( string $bytes, string $mime ): bool {
+		$types = array(
+			'image/png'  => defined( 'IMG_PNG' ) ? IMG_PNG : 0,
+			'image/jpeg' => defined( 'IMG_JPG' ) ? IMG_JPG : 0,
+			'image/gif'  => defined( 'IMG_GIF' ) ? IMG_GIF : 0,
+			'image/webp' => defined( 'IMG_WEBP' ) ? IMG_WEBP : 0,
+		);
+
+		if ( ! function_exists( 'imagecreatefromstring' ) || ! function_exists( 'imagetypes' ) || 0 === ( imagetypes() & $types[ $mime ] ) ) {
+			return true;
+		}
+
+		$image = @imagecreatefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- false é a resposta.
+
+		return false !== $image;
 	}
 
 	/**

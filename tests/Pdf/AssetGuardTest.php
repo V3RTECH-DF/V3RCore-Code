@@ -89,6 +89,26 @@ final class AssetGuardTest extends PdfTestCase {
 		$this->assertStringContainsString( "arquivo acima de 5 MB: 'grande.png'", $logged );
 	}
 
+	/** V3RCore-Code#74: imagem estragada, em arquivo ou embutida, vira espaço em branco e vai para o log. */
+	public function test_corrupt_image_renders_blank_and_logs(): void {
+		$log     = $this->dir . '/php.log';
+		$antes   = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- desviado só durante o teste, para ler o log.
+		$corrupt = $this->corruptPng();
+		$this->write( 'assets/estragada.png', $corrupt );
+
+		try {
+			$html = $this->guard()->process( '<img src="estragada.png"><img src="data:image/png;base64,' . base64_encode( $corrupt ) . '"><img src="logo.png">' );
+		} finally {
+			ini_set( 'error_log', (string) $antes ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- restaura o destino original.
+		}
+
+		$this->assertSame( 2, substr_count( $html, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ' ) );
+		$this->assertStringContainsString( base64_encode( $this->png( 4, 4 ) ), $html );
+		$logged = (string) file_get_contents( $log );
+		$this->assertStringContainsString( "imagem corrompida: 'estragada.png'", $logged );
+		$this->assertStringContainsString( "imagem corrompida: 'data:'", $logged );
+	}
+
 	public function test_external_url_is_named_as_such_without_being_fetched(): void {
 		$this->expectException( PdfAssetException::class );
 		$this->expectExceptionMessage( 'recurso externo recusado' );

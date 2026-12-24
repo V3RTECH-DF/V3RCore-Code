@@ -214,4 +214,44 @@ final class MpdfEngineTest extends PdfTestCase {
 		}
 	}
 	// phpcs:enable
+
+	/** V3RCore-Code#74: capa sem faixas; as demais páginas mantêm a numeração do documento inteiro. */
+	public function test_cover_page_has_no_bands_and_the_rest_keep_numbering(): void {
+		$pages = $this->inspect( $this->mpdf()->render( $this->longDocument()->withoutBandsOnFirstPage() ) )->pages();
+		$total = count( $pages );
+
+		$this->assertGreaterThan( 2, $total );
+		$this->assertStringNotContainsString( 'Cabeçalho da Associação', $pages[0] );
+		$this->assertStringNotContainsString( 'Página 1 de', $pages[0] );
+		$this->assertStringContainsString( 'Doação, coração e informação: São João.', $pages[0] );
+
+		foreach ( array_slice( $pages, 1, null, true ) as $index => $page ) {
+			$this->assertStringContainsString( 'Cabeçalho da Associação', $page );
+			$this->assertStringContainsString( 'Página ' . ( $index + 1 ) . ' de ' . $total, $page );
+		}
+	}
+
+	/** V3RCore-Code#74: PNG estragado não derruba o documento; o resto sai e o log aponta a imagem. */
+	public function test_corrupt_image_renders_blank_and_logs(): void {
+		$this->write( 'assets/estragada.png', $this->corruptPng() );
+		$this->write( 'assets/boa.png', $this->png( 8, 8 ) );
+		$log   = $this->dir . '/php.log';
+		$antes = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- desviado só durante o teste, para ler o log.
+
+		try {
+			$bytes = $this->mpdf()->render(
+				( new PdfDocument( '<p>Contrato de locação</p><img src="estragada.png"><img src="boa.png"><p>Cláusula final</p>' ) )
+					->withAssets( array( $this->dir . '/assets' ) )
+			);
+		} finally {
+			ini_set( 'error_log', (string) $antes ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- restaura o destino original.
+		}
+
+		$text   = $this->inspect( $bytes )->text();
+		$logged = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- arquivo de log do próprio teste.
+		$this->assertStringContainsString( 'Contrato de locação', $text );
+		$this->assertStringContainsString( 'Cláusula final', $text );
+		$this->assertStringContainsString( "imagem corrompida: 'estragada.png'", $logged );
+		$this->assertStringNotContainsString( 'boa.png', $logged );
+	}
 }

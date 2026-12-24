@@ -93,4 +93,15 @@ abstract class PdfTestCase extends TestCase {
 
 		return (string) ob_get_clean();
 	}
+
+	/** PNG de cabeçalho válido e dados estragados (CRC errado): o tamanho se lê, a imagem não abre. */
+	protected function corruptPng(): string {
+		$bytes  = $this->png( 16, 16, 0, true );
+		$offset = (int) strpos( $bytes, 'IDAT' ) + 8;
+
+		$bytes[ $offset + 5 ] = chr( ord( $bytes[ $offset + 5 ] ) ^ 0xFF );
+		$bytes[ $offset + 6 ] = chr( ord( $bytes[ $offset + 6 ] ) ^ 0xFF );
+
+		return $bytes;
+	}
 }

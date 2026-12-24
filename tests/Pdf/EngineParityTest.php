@@ -85,4 +85,34 @@ final class EngineParityTest extends PdfTestCase {
 		$this->assertContains( "palavra 'dois': 1 × 0", $found );
 		$this->assertSame( array(), EngineComparison::differences( $first, $first ) );
 	}
+
+	/** V3RCore-Code#74: capa sem faixas nos dois motores, com a numeração do documento inteiro nas demais. */
+	public function test_cover_page_without_bands_in_both_engines(): void {
+		$engine   = $this->gotenberg();
+		$document = $this->receipt()->withoutBandsOnFirstPage();
+
+		foreach ( array( $this->mpdf()->render( $document ), $engine->render( $document ) ) as $bytes ) {
+			$pdf   = $this->inspect( $bytes );
+			$pages = $pdf->pages();
+			$total = count( $pages );
+
+			$this->assertGreaterThan( 1, $total );
+			$this->assertTrue( $pdf->declaresPdfA1b() );
+			$this->assertSame( 'Recibo nº 1', $pdf->info( 'Title' ) );
+			$this->assertStringContainsString( 'Recibo de doação', $pages[0] );
+			$this->assertStringNotContainsString( 'Associação Coração', $pages[0] );
+			$this->assertStringNotContainsString( 'Página 1 de', $pages[0] );
+
+			foreach ( array_slice( $pages, 1, null, true ) as $index => $page ) {
+				$this->assertStringContainsString( 'Associação Coração', $page );
+				$this->assertStringContainsString( 'Página ' . ( $index + 1 ) . ' de ' . $total, $page );
+			}
+		}
+
+		$one   = $engine->render( ( new PdfDocument( '<p>Folha única</p>' ) )->withFooter( 'Página {PAGENO}' )->withoutBandsOnFirstPage() );
+		$pages = $this->inspect( $one )->pages();
+		$this->assertCount( 1, $pages );
+		$this->assertStringContainsString( 'Folha única', $pages[0] );
+		$this->assertStringNotContainsString( 'Página', $pages[0] );
+	}
 }

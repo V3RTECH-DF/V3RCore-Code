@@ -214,4 +214,90 @@ final class GotenbergEngineTest extends TestCase {
 
 		( new PdfDocument( '<p>x</p>' ) )->withHeaderFooterDistance( -1, 5 );
 	}
+
+	/**
+	 * @param array<int,mixed> $responses Uma resposta por chamada, na ordem.
+	 */
+	private function sequence( array $responses ): GotenbergEngine {
+		return new GotenbergEngine(
+			new GotenbergConfig( 'https://pdf.example' ),
+			function ( string $url, array $args ) use ( &$responses ) {
+				$this->calls[] = array(
+					'url'  => $url,
+					'args' => $args,
+				);
+
+				return array_shift( $responses );
+			}
+		);
+	}
+
+	/** @return array{response:array{code:int},body:string} */
+	private static function reply( int $code, string $body ): array {
+		return array(
+			'response' => array( 'code' => $code ),
+			'body'     => $body,
+		);
+	}
+
+	/**
+	 * V3RCore-Code#74: o Chromium põe as faixas em toda página. A capa sai à
+	 * parte, sem elas; as demais saem do documento inteiro com faixas (a
+	 * numeração continua a do todo) e as duas partes se juntam no fim.
+	 */
+	public function test_cover_page_is_rendered_apart_and_merged(): void {
+		$result = $this->sequence( array( self::reply( 200, '%PDF-capa' ), self::reply( 200, '%PDF-resto' ), self::reply( 200, '%PDF-junto' ) ) )->render(
+			( new PdfDocument( '<p>x</p>' ) )->withHeader( 'topo' )->withFooter( 'base' )
+				->withMetadata( 'Contrato' )->withPdfA()->withoutBandsOnFirstPage()
+		);
+
+		$this->assertSame( '%PDF-junto', $result );
+		$this->assertCount( 3, $this->calls );
+
+		$cover = $this->calls[0]['args']['body'];
+		$this->assertStringEndsWith( '/forms/chromium/convert/html', $this->calls[0]['url'] );
+		$this->assertStringContainsString( $this->field( 'nativePageRanges', '1' ), $cover );
+		$this->assertStringNotContainsString( 'filename="header.html"', $cover );
+		$this->assertStringNotContainsString( 'filename="footer.html"', $cover );
+		// A capa já vai convertida: se o documento tiver uma página só, ela é o resultado.
+		$this->assertStringContainsString( $this->field( 'pdfa', 'PDF/A-1b' ), $cover );
+
+		$rest = $this->calls[1]['args']['body'];
+		$this->assertStringContainsString( $this->field( 'nativePageRanges', '2-' ), $rest );
+		$this->assertStringContainsString( 'filename="header.html"', $rest );
+		$this->assertStringContainsString( 'filename="footer.html"', $rest );
+		$this->assertStringNotContainsString( 'name="pdfa"', $rest );
+
+		$merge = $this->calls[2]['args'];
+		$this->assertSame( 'https://pdf.example/forms/pdfengines/merge', $this->calls[2]['url'] );
+		$this->assertSame( 0, $merge['redirection'] );
+		$this->assertMatchesRegularExpression( '~filename="1\.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-capa\r\n.*filename="2\.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-resto\r\n~s', $merge['body'] );
+		$this->assertStringContainsString( $this->field( 'pdfa', 'PDF/A-1b' ), $merge['body'] );
+		$this->assertStringContainsString( '"Title":"Contrato"', $merge['body'] );
+	}
+
+	public function test_cover_of_a_one_page_document_is_the_whole_document(): void {
+		$result = $this->sequence( array( self::reply( 200, '%PDF-capa' ), self::reply( 400, "The page ranges '2-' (nativePageRanges) exceeds the page count" ) ) )->render(
+			( new PdfDocument( '<p>x</p>' ) )->withFooter( 'base' )->withPdfA()->withoutBandsOnFirstPage()
+		);
+
+		$this->assertSame( '%PDF-capa', $result );
+		$this->assertCount( 2, $this->calls );
+	}
+
+	public function test_cover_other_failures_are_still_errors(): void {
+		$this->expectException( PdfRenderException::class );
+		$this->expectExceptionMessage( 'HTTP 400' );
+
+		$this->sequence( array( self::reply( 200, '%PDF-capa' ), self::reply( 400, 'campo inválido' ) ) )->render(
+			( new PdfDocument( '<p>x</p>' ) )->withFooter( 'base' )->withoutBandsOnFirstPage()
+		);
+	}
+
+	public function test_cover_without_bands_is_a_single_ordinary_request(): void {
+		$this->engine()->render( ( new PdfDocument( '<p>x</p>' ) )->withoutBandsOnFirstPage() );
+
+		$this->assertCount( 1, $this->calls );
+		$this->assertStringNotContainsString( 'nativePageRanges', $this->calls[0]['args']['body'] );
+	}
 }

@@ -7,8 +7,9 @@ namespace V3R\Core\Pdf;
  * O que se quer imprimir: corpo, cabeçalho, rodapé, papel, metadados e as
  * pastas de onde imagem local pode sair. Imutável: cada with*() devolve cópia.
  *
- * Cabeçalho e rodapé são fragmentos de HTML repetidos em toda página; neles
- * `{PAGENO}` é o número da página e `{nb}` o total, nos dois motores.
+ * Cabeçalho e rodapé são fragmentos de HTML repetidos em toda página (ou em
+ * todas menos a primeira, com withoutBandsOnFirstPage()); neles `{PAGENO}` é o
+ * número da página e `{nb}` o total, nos dois motores.
  */
 final class PdfDocument {
 
@@ -51,6 +52,9 @@ final class PdfDocument {
 		'footer' => MpdfEngine::EDGE_MM,
 	);
 
+	/** @var bool */
+	private $bandsOnFirstPage = true;
+
 	/** @var string */
 	private $title = '';
 
@@ -85,6 +89,15 @@ final class PdfDocument {
 
 	public function withFooter( string $html ): self {
 		return $this->with( 'footerHtml', $html );
+	}
+
+	/**
+	 * Capa: a primeira página sai sem cabeçalho e sem rodapé; as demais os têm,
+	 * com a numeração do documento inteiro (a segunda é a "Página 2 de N").
+	 * As margens não mudam: o espaço das faixas fica em branco na capa.
+	 */
+	public function withoutBandsOnFirstPage(): self {
+		return $this->with( 'bandsOnFirstPage', false );
 	}
 
 	/**
@@ -228,6 +241,10 @@ final class PdfDocument {
 
 	public function footerHtml(): string {
 		return $this->footerHtml;
+	}
+
+	public function bandsOnFirstPage(): bool {
+		return $this->bandsOnFirstPage;
 	}
 
 	public function widthMm(): float {

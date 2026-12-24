@@ -89,6 +89,12 @@ final class MpdfEngine implements PdfEngineInterface {
 
 			$mpdf->WriteHTML( $document->baseStyleTag() . $body );
 
+			// Capa: as faixas de cada página ficam guardadas até o fechamento do
+			// arquivo; tirar as da primeira não mexe na paginação nem no {nb}.
+			if ( ! $document->bandsOnFirstPage() && is_array( $mpdf->saveHTMLHeader ) && is_array( $mpdf->saveHTMLFooter ) ) {
+				unset( $mpdf->saveHTMLHeader[1], $mpdf->saveHTMLFooter[1] );
+			}
+
 			$bytes = (string) $mpdf->Output( '', 'S' );
 		} catch ( PdfException $e ) {
 			throw $e;
