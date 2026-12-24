@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.30.1] — 2026-12-24
+
+### Corrigido
+- **Licença: a chave principal de produção estava trocada** (V3RCore-Code#65).
+  A 0.30.0 trouxe como principal a chave perdida em 21/10/2026, e não a que o
+  servidor de licenças usa para assinar desde então. Um plugin na 0.30.0 só
+  valida a licença, e só recebe atualização, no site cujo wp-config ainda tem
+  a linha da chave. Na 0.30.1 a lista traz a chave em uso e a reserva.
+  **Ação de quem adotou a 0.30.0:** publicar uma versão na 0.30.1 e, até ela
+  chegar aos sites, manter a linha da chave no wp-config.
+
 ## [0.30.0] — 2026-12-19
 
 ### Adicionado

@@ -1112,10 +1112,13 @@ nenhum site precisa ser reinstalado — a troca não chega por auto-atualizaçã
 porque a própria resposta de atualização é verificada com a chave embutida
 (foi o que a perda de 21/10/2026 mostrou).
 
-**A partir da 0.30.0, não copie chave nenhuma: aponte para `ServerKeys::PRODUCTION`**
-(V3RCore-Code#65), que já traz a principal (`kid` `77cc7a4ead7c92d5`) e a
-reserva (`7cd5a7f7f5ae5306`). Chave pública não é segredo, e a cópia por plugin
-foi o que deixou três deles com a principal perdida em 21/10/2026 embutida.
+**A partir da 0.30.1, não copie chave nenhuma: aponte para `ServerKeys::PRODUCTION`**
+(V3RCore-Code#65), que traz a principal (`kid` `1071fc47cc219674`, a que o
+servidor assina desde 21/10/2026) e a reserva (`7cd5a7f7f5ae5306`).
+⚠️ **Não use a 0.30.0:** ela trouxe como principal a chave perdida (`77cc7a4ead7c92d5`),
+invertida com a 1071…; plugin nela só valida onde o wp-config ainda tem a linha
+da chave. Chave pública não é segredo, e a cópia por plugin
+foi o que espalhou versões divergentes da chave entre os plugins.
 
 ```php
 use V3R\Core\Licensing\ServerKeys;

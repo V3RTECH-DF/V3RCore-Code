@@ -17,25 +17,31 @@ final class ServerKeysTest extends TestCase {
 	public function testProducaoTrazPrincipalDepoisReservaPeloKid(): void {
 		$kids = array_map( array( SignatureVerifier::class, 'kidOf' ), ServerKeys::PRODUCTION );
 
-		$this->assertSame( array( '77cc7a4ead7c92d5', '7cd5a7f7f5ae5306' ), $kids );
+		$this->assertSame( array( '1071fc47cc219674', '7cd5a7f7f5ae5306' ), $kids );
 	}
 
 	public function testConstantesNomeadasBatemComALista(): void {
 		$this->assertSame( array( ServerKeys::PRINCIPAL, ServerKeys::RESERVA ), ServerKeys::PRODUCTION );
-		$this->assertSame( '77cc7a4ead7c92d5', ServerKeys::PRINCIPAL_KID );
+		$this->assertSame( '1071fc47cc219674', ServerKeys::PRINCIPAL_KID );
 		$this->assertSame( '7cd5a7f7f5ae5306', ServerKeys::RESERVA_KID );
 	}
 
 	public function testListaNaoTrazAChavePerdidaEmOutubro(): void {
-		// 1071fc47cc219674: a principal anterior, perdida em 21/10/2026.
-		$this->assertNotContains( '1071fc47cc219674', array_map( array( SignatureVerifier::class, 'kidOf' ), ServerKeys::PRODUCTION ) );
+		// 77cc7a4ead7c92d5: a principal anterior, perdida em 21/10/2026. A 0.30.0
+		// a trouxe como principal por engano (invertida com a 1071…, que assina hoje).
+		$this->assertNotContains( '77cc7a4ead7c92d5', array_map( array( SignatureVerifier::class, 'kidOf' ), ServerKeys::PRODUCTION ) );
 	}
 
 	public function testChaveDoWpConfigSomaSeSemDuplicar(): void {
-		$extra = 'D8TBa8OXz5UzSnCXIndXZ5fKICLBxnJp+0MKaWvbN88='; // A própria principal, como nos sites de 21/10.
+		$extra = '90nn9xQWXQKJdiWZIq81Hs9ESWuuQfyr5o6wUBd1wXI='; // A própria principal, como nos sites de 21/10.
 
 		$this->assertSame( ServerKeys::PRODUCTION, SignatureVerifier::mergeKeys( ServerKeys::PRODUCTION, $extra ) );
 		$this->assertCount( 2, SignatureVerifier::mergeKeys( ServerKeys::PRODUCTION, null ) );
+	}
+
+	public function testKidsDeclaradosBatemComAsChaves(): void {
+		$this->assertSame( ServerKeys::PRINCIPAL_KID, SignatureVerifier::kidOf( ServerKeys::PRINCIPAL ) );
+		$this->assertSame( ServerKeys::RESERVA_KID, SignatureVerifier::kidOf( ServerKeys::RESERVA ) );
 	}
 
 	public function testVerificadorAceitaALista(): void {
