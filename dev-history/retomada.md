@@ -26,7 +26,7 @@ Adoção:
 - **V3RProp**: core 0.30.0 em produção (1.49.0). Publica pela receita única desde a 1.49.1, com pacote equivalente ao anterior. Front 0.9.1 adotado e validado ao vivo, sai no próximo bloco (V3RProp#124).
 - **V3RLicense**: front 0.9.1 publicado na v0.54.0, em produção desde 19/12 16:02 (V3RLicense#114, fechada).
 - **Demais** (V3RLGPD, V3RHelp, V3REvent, GE Associados, Premiado, Solidário, V3RAnalytics e V3RMural): issue "Adotar v3r-core 0.30.0 e v3r-front 0.9.1" aberta e atualizada. Receita de publicação: 8 issues abertas.
-- ⚠️ **V3RHelp e V3RMural ainda embutem a chave perdida em 21/10** (kid `1071fc47cc219674`) e só validam licença em site com a linha do wp-config. Devem adotar a 0.30.0 primeiro. A troca de assinatura no servidor (V3RLicense#71) espera todos os plugins.
+- ⚠️ **Corrigido em 24/12:** a v3r-core 0.30.0 saiu com as chaves invertidas. A chave perdida em 21/10 é a 77cc… (`D8TBa8…`), e a que o servidor assina é a 1071… (`90nn9x…`). A 0.30.1 corrige. O V3RHelp e o V3RMural, que embutem a 1071…, estavam certos. O V3RProp 1.49.0, na 0.30.0, só valida onde o wp-config tem a linha da chave: precisa republicar na 0.30.1.
 
 O índice já lista o V3RLicense na 0.9.1; o V3RProp entra quando a versão dele sair.
 
@@ -53,7 +53,7 @@ Abriu a #66 (pasta de reserva × plugins de segurança) e registrou a decisão d
 
 - **"O erro alto no desenvolvimento protege":** no `buildRestUrl`, o erro só disparava com link permanente simples, que o desenvolvedor não usa.
 - **"O bump-version da casa sobe qualquer projeto":** ele não tem tipo texto puro. Na v3r-release, o VERSION é escrito à mão.
-- **"Só três plugins tinham chave embutida":** a principal correta estava em seis. O V3RHelp, o V3RProp (já corrigido) e o V3RMural tinham a chave perdida.
+- **"A chave 1071… é a perdida":** era o contrário (V3RLicense-Code#68). O erro foi para a 0.30.0 e o teste confirmou o erro, porque quem escreveu a verificação escreveu também o teste. Corrigido na 0.30.1.
 
 ## Issues pendentes, por prioridade
 
