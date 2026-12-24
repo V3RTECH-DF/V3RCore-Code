@@ -42,6 +42,12 @@ mesmo modo que a biblioteca (ver `integracao-em-plugin.md`):
 }
 ```
 
+Documento com fonte serifada (`Times New Roman`, `serif`) precisa também dos
+quatro arquivos `ttfonts/DejaVuSerif*.ttf` (`DejaVuSerif`, `-Bold`, `-Italic`,
+`-BoldItalic`); sem eles, sai sem serifa. O V3REvent leva os oito arquivos
+(certificado clássico) e o ZIP ficou em 7,1 MB.
+
+
 **Fontes.** A lista acima é o conjunto mínimo para documento em português (acento,
 negrito, itálico, PDF/A e QR): 2,6 MB de `ttfonts/`, contra 88 MB da pasta
 inteira. `DejaVuinfo.txt` é a licença. O Strauss (conferido na 0.19.5) aceita
