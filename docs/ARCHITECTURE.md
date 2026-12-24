@@ -518,6 +518,34 @@ Catálogo completo: `docs/navegacao-do-painel.md`. Consumo medido em
 produção: RIT360 Flow (a partir da v0.17.0 da lib) e V3RLGPD, convivendo
 no mesmo site.
 
+### ADR-019 — Geração de PDF: motor local principal, Gotenberg opcional por site (V3RCore-Code#16)
+
+O desenho registrado na issue em 05/09/2026 tinha o Gotenberg da casa como
+motor e um motor local como reserva. Em 24/12/2026 o Bruno o inverteu: os
+plugins passam a ser usados por organizações de fora, e com o nosso Gotenberg
+como principal o documento delas (recibo com CPF de doador, por exemplo)
+passaria pelo nosso servidor — viraríamos operador de dado pessoal de terceiros,
+e a disponibilidade e o custo do documento de cada cliente ficariam conosco.
+
+**Decisão:**
+
+- `Pdf\MpdfEngine` é o principal; `Pdf\GotenbergEngine` só existe no site que o
+  configurou.
+- **Opt-in:** mPDF e QR não entram no `require`. O plugin as declara e prefixa,
+  e entrega o nome da classe (ou uma fábrica) à fachada.
+- **Sem troca silenciosa:** a falha do Gotenberg é erro, salvo reserva pedida
+  pelo plugin — registrada no log, no resultado e no metadado do arquivo.
+- **Um só caminho para recurso** (`Pdf\AssetGuard`): tudo vira `data:` a partir de
+  pasta declarada; nada é buscado na rede. É o que faz o mesmo HTML servir aos
+  dois motores e fecha a leitura de arquivo por HTML injetado.
+- **Gotenberg fixado num comportamento só** (as três cópias da casa divergiam):
+  papel e margens na requisição, cabeçalho e rodapé do documento ou nenhum,
+  redirecionamento não seguido, script e rede bloqueados por política.
+- **Equivalência definida e testada:** páginas, folha, palavras e PDF/A iguais;
+  leiaute livre (`docs/pdf.md`, seção 7).
+
+Ficam de fora FPDI (sobrepor em PDF existente) e FPDF por coordenada.
+
 ---
 
 ## 3. Estrutura entregue (fatias 1, 2a e 2b — v0.4.0)
