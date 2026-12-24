@@ -176,6 +176,24 @@ lança se o diretório falhar). O `.htaccess` traz a regra nas duas sintaxes,
 tinha a do 2.2, que no 2.4 vale apenas com `mod_access_compat` — e aqui mora
 material de chave privada. A outra proteção é o tmp do sistema ser a camada 1.
 
+**Plugins de segurança e a pasta de reserva (`#66`, conferido em 24/12/2026).**
+Num WordPress 7 descartável, com a pasta criada pela própria classe e uma sobra
+`.tmp` simulando queda no meio da assinatura:
+
+| Plugin | Como foi conferido | Avisa? | Remove ou isola? | Conflito com o `.htaccess`? |
+|---|---|---|---|---|
+| Defender 6.5 (grátis) | varredura completa pela linha de comando | não (a de código suspeito é paga) | não | não: as regras dele vão para `wp-content/.htaccess` |
+| Sucuri 2.8 | integridade e endurecimento de `uploads/` aplicados | não (confere só arquivos do núcleo) | não | não: com a regra dele em `uploads/.htaccess`, a pasta seguiu respondendo 403 |
+| All In One WP Security 5.5 | detecção de mudança antes e depois da pasta | sim: lista os três arquivos como **novos** | não (só relata) | não conferido |
+| Solid Security 10.0 | leitura do código (a detecção de mudança vem desligada) | ligada, listaria como arquivos novos (`.tmp` não está nas exclusões padrão) | não (só relata) | não: "PHP em uploads" é regra na raiz, só para `.php` |
+| WPScan 1.17 | leitura do código | não: as conferências locais procuram outros nomes (cópia do banco, log de depuração, cópia do `wp-config`) | não | não |
+| Wordfence 9.2, MalCare, Jetpack Protect | **não conferidos**: a varredura exige cadastro ou conta no serviço deles | — | — | — |
+
+Nenhum dos conferidos apaga ou isola os arquivos. Se o cliente usar a detecção
+de mudança do AIOS ou do Solid, o aviso de arquivo novo nessa pasta é esperado
+na primeira vez que a reserva for usada e a cada sobra; a saída é excluir
+`uploads/<plugin>_private_tmp/` da detecção, na tela do próprio plugin.
+
 O contrato que o assinador de cada plugin implementa:
 
 ```php
