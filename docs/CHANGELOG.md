@@ -2,6 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.37.0] — 2026-12-24
+
+### Adicionado
+- **PDF: capa sem cabeçalho e rodapé** (V3RCore-Code#74). O documento pode
+  pedir que a primeira página saia sem as faixas; as demais as mantêm, com a
+  numeração do documento inteiro ("Página 2 de N"). Vale nos dois geradores e
+  substitui o recurso próprio do gerador local, que o Gotenberg não entende.
+- **Assinatura pelo serviço V3RSigner: o que cada recusa quer dizer**
+  (V3RCore-Code#31). A biblioteca passa a conhecer os 13 motivos de recusa do
+  serviço e diz, para cada um, se é sucesso disfarçado (documento já carimbado)
+  ou se tentar de novo não adianta, além de recusar resposta "ok" que não traz
+  um PDF.
+
+### Corrigido
+- **PDF: imagem corrompida não impede mais o documento de sair**
+  (V3RCore-Code#74). Sai um espaço em branco no lugar dela e o registro do site
+  aponta qual imagem era, como já acontecia com imagem apagada.
+
 ## [0.36.1] — 2026-12-24
 
 ### Segurança
