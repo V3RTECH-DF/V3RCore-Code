@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.32.0] — 2026-12-24
+
+### Adicionado
+- **Telefone com DDD e valor em reais no servidor** (V3RCore-Code#68). O
+  plugin confere no servidor o telefone digitado: DDD existente, celular com 9
+  e fixo de 2 a 5, aceitando +55, máscara e espaços. Também lê o valor em
+  reais enviado pelo formulário ("R$ 1.234,56") em centavos. O comportamento é
+  o mesmo do pacote de tela 0.12.0, conferido pelos mesmos exemplos dos dois
+  lados. Cópia fiel da V3RLib.
+
 ## [0.31.0] — 2026-12-24
 
 ### Adicionado

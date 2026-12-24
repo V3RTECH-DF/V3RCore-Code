@@ -1,0 +1,351 @@
+{
+  "descricao": "Casos compartilhados de telefone e moeda, exercitados PELAS DUAS metades: V3R\\Core\\Brasil (v3r-core) e brasil.ts (@v3rtech/v3r-front). O original é este, em V3RCore/Code/src/Assets/data/brasil-cases.json; o pacote de front leva cópia idêntica em src/__tests__/brasil-cases.json. 'centavos' nulo = entrada recusada.",
+  "telefones": [
+    {
+      "nome": "número válido com dígito de largura total grudado",
+      "entrada": "61987654321１",
+      "valido": false,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "celular com máscara",
+      "entrada": "(61) 98765-4321",
+      "valido": true,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "celular sem máscara",
+      "entrada": "61987654321",
+      "valido": true,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "celular com pontos",
+      "entrada": "61.98765.4321",
+      "valido": true,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "fixo",
+      "entrada": "61 3456-7890",
+      "valido": true,
+      "digitos": "6134567890",
+      "formatado": "(61) 3456-7890"
+    },
+    {
+      "nome": "fixo começando com 2",
+      "entrada": "(21) 2233-4455",
+      "valido": true,
+      "digitos": "2122334455",
+      "formatado": "(21) 2233-4455"
+    },
+    {
+      "nome": "fixo começando com 5",
+      "entrada": "(61) 5456-7890",
+      "valido": true,
+      "digitos": "6154567890",
+      "formatado": "(61) 5456-7890"
+    },
+    {
+      "nome": "com +55",
+      "entrada": "+55 11 91234-5678",
+      "valido": true,
+      "digitos": "11912345678",
+      "formatado": "(11) 91234-5678"
+    },
+    {
+      "nome": "com 055",
+      "entrada": "055 (21) 2233-4455",
+      "valido": true,
+      "digitos": "2122334455",
+      "formatado": "(21) 2233-4455"
+    },
+    {
+      "nome": "com 55 colado",
+      "entrada": "5561987654321",
+      "valido": true,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "fixo com +55",
+      "entrada": "+55 61 3456-7890",
+      "valido": true,
+      "digitos": "6134567890",
+      "formatado": "(61) 3456-7890"
+    },
+    {
+      "nome": "zero da operadora",
+      "entrada": "0 61 3456-7890",
+      "valido": true,
+      "digitos": "6134567890",
+      "formatado": "(61) 3456-7890"
+    },
+    {
+      "nome": "DDD 55 não é código do país",
+      "entrada": "55991234567",
+      "valido": true,
+      "digitos": "55991234567",
+      "formatado": "(55) 99123-4567"
+    },
+    {
+      "nome": "fixo de DDD 55",
+      "entrada": "5532211234",
+      "valido": true,
+      "digitos": "5532211234",
+      "formatado": "(55) 3221-1234"
+    },
+    {
+      "nome": "espaços nas pontas e tabulação",
+      "entrada": "\t 61 98765 4321 \n",
+      "valido": true,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "espaço não separável",
+      "entrada": "61\u00a098765\u00a04321",
+      "valido": true,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "sem DDD",
+      "entrada": "98765-4321",
+      "valido": false,
+      "digitos": "987654321",
+      "formatado": "(98) 7654-321"
+    },
+    {
+      "nome": "DDD que não existe",
+      "entrada": "(20) 98765-4321",
+      "valido": false,
+      "digitos": "20987654321",
+      "formatado": "(20) 98765-4321"
+    },
+    {
+      "nome": "DDD com zero",
+      "entrada": "(01) 3456-7890",
+      "valido": false,
+      "digitos": "134567890",
+      "formatado": "(13) 4567-890"
+    },
+    {
+      "nome": "celular sem o 9",
+      "entrada": "(61) 88765-4321",
+      "valido": false,
+      "digitos": "61887654321",
+      "formatado": "(61) 88765-4321"
+    },
+    {
+      "nome": "fixo começando com 9",
+      "entrada": "(61) 9456-7890",
+      "valido": false,
+      "digitos": "6194567890",
+      "formatado": "(61) 9456-7890"
+    },
+    {
+      "nome": "fixo começando com 1",
+      "entrada": "(61) 1456-7890",
+      "valido": false,
+      "digitos": "6114567890",
+      "formatado": "(61) 1456-7890"
+    },
+    {
+      "nome": "fixo começando com 6",
+      "entrada": "(61) 6456-7890",
+      "valido": false,
+      "digitos": "6164567890",
+      "formatado": "(61) 6456-7890"
+    },
+    {
+      "nome": "letra no fim",
+      "entrada": "(61) 98765-432a",
+      "valido": false,
+      "digitos": "6198765432",
+      "formatado": "(61) 9876-5432"
+    },
+    {
+      "nome": "letra no meio",
+      "entrada": "61 9876x54321",
+      "valido": false,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "barra não é máscara",
+      "entrada": "61/98765-4321",
+      "valido": false,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "dígito de largura total",
+      "entrada": "6198765432１",
+      "valido": false,
+      "digitos": "6198765432",
+      "formatado": "(61) 9876-5432"
+    },
+    {
+      "nome": "um dígito a mais",
+      "entrada": "619876543210",
+      "valido": false,
+      "digitos": "61987654321",
+      "formatado": "(61) 98765-4321"
+    },
+    {
+      "nome": "curto",
+      "entrada": "619876543",
+      "valido": false,
+      "digitos": "619876543",
+      "formatado": "(61) 9876-543"
+    },
+    {
+      "nome": "só máscara",
+      "entrada": "() -",
+      "valido": false,
+      "digitos": "",
+      "formatado": ""
+    },
+    {
+      "nome": "vazio",
+      "entrada": "",
+      "valido": false,
+      "digitos": "",
+      "formatado": ""
+    },
+    {
+      "nome": "só espaços",
+      "entrada": "   ",
+      "valido": false,
+      "digitos": "",
+      "formatado": ""
+    }
+  ],
+  "moedas": [
+    {
+      "nome": "espaço antes do R$",
+      "entrada": " R$ 1,00",
+      "centavos": null
+    },
+    {
+      "nome": "com milhar",
+      "entrada": "1.234,56",
+      "centavos": 123456
+    },
+    {
+      "nome": "sem milhar",
+      "entrada": "1234,56",
+      "centavos": 123456
+    },
+    {
+      "nome": "com R$",
+      "entrada": "R$ 12.450,00",
+      "centavos": 1245000
+    },
+    {
+      "nome": "R$ com espaço não separável",
+      "entrada": "R$\u00a01.234,56",
+      "centavos": 123456
+    },
+    {
+      "nome": "r$ minúsculo sem espaço",
+      "entrada": "r$0,05",
+      "centavos": 5
+    },
+    {
+      "nome": "zero",
+      "entrada": "R$ 0,00",
+      "centavos": 0
+    },
+    {
+      "nome": "espaços nas pontas",
+      "entrada": "  7,30 ",
+      "centavos": 730
+    },
+    {
+      "nome": "limite seguro",
+      "entrada": "90.071.992.547.409,91",
+      "centavos": 9007199254740991
+    },
+    {
+      "nome": "acima do limite",
+      "entrada": "90.071.992.547.409,92",
+      "centavos": null
+    },
+    {
+      "nome": "muito acima",
+      "entrada": "99999999999999999,99",
+      "centavos": null
+    },
+    {
+      "nome": "sem centavos",
+      "entrada": "1234",
+      "centavos": null
+    },
+    {
+      "nome": "uma casa",
+      "entrada": "12,5",
+      "centavos": null
+    },
+    {
+      "nome": "três casas",
+      "entrada": "1.234.567,890",
+      "centavos": null
+    },
+    {
+      "nome": "ponto decimal",
+      "entrada": "12.50",
+      "centavos": null
+    },
+    {
+      "nome": "duas vírgulas",
+      "entrada": "12,34,56",
+      "centavos": null
+    },
+    {
+      "nome": "milhar errado",
+      "entrada": "12.34,56",
+      "centavos": null
+    },
+    {
+      "nome": "negativo",
+      "entrada": "-1,00",
+      "centavos": null
+    },
+    {
+      "nome": "letras",
+      "entrada": "abc",
+      "centavos": null
+    },
+    {
+      "nome": "N/A",
+      "entrada": "N/A",
+      "centavos": null
+    },
+    {
+      "nome": "vazio",
+      "entrada": "",
+      "centavos": null
+    },
+    {
+      "nome": "só espaços",
+      "entrada": "   ",
+      "centavos": null
+    },
+    {
+      "nome": "só R$",
+      "entrada": "R$",
+      "centavos": null
+    },
+    {
+      "nome": "dígito de largura total",
+      "entrada": "１,00",
+      "centavos": null
+    }
+  ]
+}
