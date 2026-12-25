@@ -2,7 +2,7 @@
 
 > **Antes de usar este arquivo:** use a skill `retomar` para atualizar todos os repositórios do projeto pelo GitHub e releia este arquivo. Sem a skill, atualize por avanço simples, sem apagar nem enviar sobra local; se não conseguir conferir, avise antes de editar.
 
-_Escrito ao encerrar a sessão "V3RCore: Coordenação" de 24/12/2026._
+_Escrito ao encerrar a sessão "V3RCore: Coordenação" de 24 a 25/12/2026._
 
 ## Onde você está
 
@@ -30,11 +30,13 @@ Sessões irmãs nesta máquina: **"V3RProp: Coordenação"** e **"V3RLicense: Co
 - Abriu V3RTECH-DF/v3r-release#3 (pacote sem `vendor/` e cópia com exclusões; exemplos de `examples/reais/` desatualizados).
 - Apagou as 13 ramificações antigas da biblioteca (todas já contidas na `main`), local e no GitHub.
 - Atualizou o mapa de implementação até a 0.37.0.
+- Registrou o V3RProp 1.63.0 com a 0.37.0 em produção no índice, no mapa e aqui.
+- Conferiu a correção do campo de reais da V3RLib 0.197.0 (issue 554 da V3RLib-Code): o nosso front 0.12.0 já não tinha o defeito (conta os dígitos pela direita). Falta só atualizar o comentário em `Front/src/brasil.ts`, que ainda diz "corrigir também na origem" — na próxima mudança do front, sem versão só para isso.
 
 ## Decisões, com o motivo
 
 - **#66 fechada por decisão do Bruno** com cobertura parcial: Defender, Sucuri, AIOS, Solid e WPScan não apagam a pasta de reserva (AIOS só lista); Wordfence, MalCare e Jetpack não conferidos porque exigem conta.
-- **V3RProp leva a 0.37.0 só depois da 1.62.0:** a 1.62.0 teve os PDFs conferidos folha a folha com a 0.36.1; trocar a biblioteca exigiria refazer.
+- **V3RProp não adotou a capa sem faixas (`withoutBandsOnFirstPage()`):** apagaria também as faixas próprias da capa dele. A conferência prévia de imagem corrompida que ele fazia saiu: a biblioteca trata.
 - **Solidário com contorno na receita** (`bin/release-deps/montar.sh` chamado como "front"): a receita não monta pacote sem `vendor/`; quando a v3r-release#3 sair, volta ao caminho padrão.
 - **Adoção da receita sem subir versão do plugin:** só muda a ferramenta de publicação; a primeira tag real vem com a próxima mudança de produto.
 
@@ -57,7 +59,7 @@ O que mais pesou: o que protege o site do cliente vem antes das candidatas.
 
 ## Ambiente
 
-_Conferido ao encerrar, em 24/12/2026 15:24._
+_Conferido ao encerrar, em 25/12/2026 01:56._
 
 - **Limpo nesta sessão:** nada pelo script. As 13 ramificações antigas já tinham sido apagadas a pedido do Bruno.
 - **Ficou ligado ou intacto, e por quê:**
@@ -68,7 +70,7 @@ _Conferido ao encerrar, em 24/12/2026 15:24._
   - container dev-wp-db — ambiente de desenvolvimento contínuo (nunca é tocado)
   - container dev-wp-mailpit — ambiente de desenvolvimento contínuo (nunca é tocado)
 - **Plugins tocados:** Solidário, Premiado e V3REvent limpos e em dia com o GitHub; branches e tags de ensaio apagadas. O V3REvent tem uma branch local `wip/stash-code-0` que não é desta sessão — não tocada.
-- **Agentes e subsessões:** os cinco agentes desta sessão terminaram. "V3RProp: Coordenação" e "V3RLicense: Coordenação" são de outras frentes, não tocadas.
+- **Agentes e subsessões:** nenhum agente desta sessão em andamento. "V3RProp: Coordenação" e "V3RLicense: Coordenação" são de outras frentes, não tocadas.
 
 O WordPress local fica em http://localhost:3080, com o Mailpit em :3081 e a linha de comando em `/mnt/trabalho/Docker/Wordpress/wp.sh`.
 
